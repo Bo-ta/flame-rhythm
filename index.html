@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120d0a">
+<title>FLAME RHYTHM — 炎で選曲</title>
+<style>
+:root{
+  --bg:#120d0a; --panel:#1c1511; --line:#3a2a20; --text:#f3e9df; --mute:#a8968a;
+  --accent:#f97316; --ember:#b45309; --crackle:#eab308; --steady:#f97316; --roar:#ef4444; --none:#57534e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;letter-spacing:.18em;margin:0;font-weight:800}
+h1 small{display:block;font-size:11px;letter-spacing:.1em;color:var(--mute);font-weight:500;margin-top:2px}
+.pill{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.ok{color:#86efac;border-color:#166534}
+main{display:grid;grid-template-columns:1fr;gap:14px;padding:14px;max-width:1200px;margin:0 auto}
+@media (min-width:900px){main{grid-template-columns:1.25fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.cam{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden;touch-action:none}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%}
+.cam .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:20px;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:#2a1f18;color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a0d05}
+button.on{background:#14532d;border-color:#22c55e;color:#dcfce7}
+button:disabled{opacity:.4}
+.mood{display:flex;align-items:center;gap:14px}
+.mood .dot{width:58px;height:58px;border-radius:50%;flex:none;box-shadow:0 0 30px currentColor;background:currentColor;transition:color .6s}
+.mood .name{font-size:30px;font-weight:800;line-height:1.1}
+.mood .sub{font-size:12px;color:var(--mute);letter-spacing:.12em}
+.meter{margin-top:12px}
+.meter label{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.bar{height:10px;background:#2a1f18;border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b45309,#f97316,#fde047);transition:width .2s}
+.map{width:100%;aspect-ratio:1/1;max-width:340px;display:block;margin:14px auto 0}
+.np{display:flex;gap:12px;align-items:center;margin-top:4px}
+.np img:not([src]),.np img[src='']{visibility:hidden}
+.np img{width:64px;height:64px;border-radius:6px;object-fit:cover;background:#2a1f18;flex:none}
+.np .t{font-weight:700;font-size:15px}
+.np .a{font-size:12px;color:var(--mute);margin-top:2px}
+.np .m{font-size:11px;color:var(--accent);margin-top:4px;letter-spacing:.08em}
+.status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
+@media (min-width:1200px){details{margin:0 auto 14px}}
+summary{padding:14px 0;font-weight:800;cursor:pointer;letter-spacing:.06em}
+.set{padding-bottom:14px}
+.set h3{font-size:13px;color:var(--accent);margin:16px 0 8px;letter-spacing:.1em}
+.field{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+@media (max-width:600px){.field{grid-template-columns:1fr}}
+input[type=text],select{width:100%;font:inherit;font-size:14px;background:#120d0a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.mrow{display:grid;grid-template-columns:110px 1fr 1fr auto;gap:8px;align-items:center;margin:8px 0}
+@media (max-width:700px){.mrow{grid-template-columns:1fr}}
+.mrow b{font-size:14px}
+.mrow b span{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.note{font-size:12px;color:var(--mute);line-height:1.7}
+code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12px;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a1f18;border:1px solid var(--accent);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>FLAME RHYTHM<small>炎のゆらぎで選曲する</small></h1>
+  <span id="spPill" class="pill">Spotify 未接続</span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="hint" id="camHint">「カメラ開始」を押して焚き火に向けてください<br>ドラッグで解析範囲を指定できます</div>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnCam">カメラ開始</button>
+      <button id="btnAuto">自動選曲 OFF</button>
+      <button id="btnPlayNow">このムードで今すぐ再生</button>
+      <button id="btnNext">次の曲</button>
+      <button id="btnRoiReset">範囲リセット</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="mood" id="moodBox">
+      <div class="dot" id="moodDot" style="color:var(--none)"></div>
+      <div>
+        <div class="sub" id="moodEn">WAITING</div>
+        <div class="name" id="moodName">待機中</div>
+        <div class="sub" id="moodCand"></div>
+      </div>
+    </div>
+    <div class="meter"><label><span>炎の大きさ</span><span id="vSize">–</span></label><div class="bar"><i id="bSize"></i></div></div>
+    <div class="meter"><label><span>ゆらぎの強さ</span><span id="vFlick">–</span></label><div class="bar"><i id="bFlick"></i></div></div>
+    <canvas class="map" id="map" width="340" height="340"></canvas>
+    <div class="card" style="margin-top:14px;padding:12px">
+      <div class="np">
+        <img id="npImg" alt="">
+        <div><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div><div class="m" id="npMood"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<details id="settings">
+  <summary>設定（Spotify・選曲・検出）</summary>
+  <div class="set">
+    <h3>1. SPOTIFY 接続</h3>
+    <div class="field"><span>Client ID</span><input type="text" id="clientId" placeholder="Spotify Developer Dashboard の Client ID"></div>
+    <div class="field"><span>Redirect URI</span><div><code id="redirectUri"></code><div class="note">↑ これを Dashboard の Redirect URIs にそのまま登録してください。</div></div></div>
+    <div class="row">
+      <button class="primary" id="btnLogin">Spotify にログイン</button>
+      <button id="btnLogout">ログアウト</button>
+    </div>
+
+    <h3>2. 再生する端末</h3>
+    <div class="field"><span>再生先</span><select id="deviceSel"><option value="">（自動：今アクティブな端末）</option></select></div>
+    <div class="row">
+      <button id="btnDevices">端末を再読み込み</button>
+      <button id="btnSdk">このブラウザで再生（Mac/PC用）</button>
+    </div>
+    <p class="note">iPhone/iPadでは、Spotifyアプリを一度開いて何か再生→一時停止しておくと「再生先」に出てきます。Bluetoothスピーカーはその端末に接続してください。</p>
+
+    <h3>3. ムードごとの曲</h3>
+    <p class="note">プレイリストのURL（open.spotify.com/playlist/…）か、検索キーワードを入れます。キーワードの場合はプレイリスト検索の上位からランダムに選びます。</p>
+    <div id="moodRows"></div>
+    <div class="row"><button id="btnPlaylists">自分のプレイリストを読み込む</button></div>
+
+    <h3>4. 切替のルール</h3>
+    <div class="field"><span>ムード確定までの時間 <b id="vHold"></b></span><input type="range" id="hold" min="5" max="90" step="5"></div>
+    <div class="field"><span>1つのムードの最低再生時間 <b id="vMinPlay"></b></span><input type="range" id="minPlay" min="0" max="600" step="30"></div>
+    <div class="field"><span>切り替えのタイミング</span>
+      <select id="switchMode"><option value="end">今の曲が終わってから</option><option value="now">すぐに切り替える</option></select></div>
+
+    <h3>5. 炎の検出</h3>
+    <div class="field"><span>炎と判定する明るさ <b id="vSens"></b></span><input type="range" id="sens" min="120" max="240" step="5"></div>
+    <div class="field"><span>ゆらぎの上限値 <b id="vFlickMax"></b></span><input type="range" id="flickMax" min="0.2" max="2" step="0.05"></div>
+    <div class="field"><span>判定範囲を色で表示</span><select id="showMask"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
+    <div class="row"><button id="btnRefReset">大きさの基準をリセット</button></div>
+    <p class="note">炎の大きさは「これまでで一番大きかった時」を基準に0〜100%で表します（基準は5分ほどで半分まで下がっていきます）。周りの照明やランタンまで炎と判定されるときは「明るさ」を上げるか、ドラッグで範囲を絞ってください。</p>
+
+    <h3>6. テスト用シミュレーター</h3>
+    <div class="field"><span>シミュレーター</span><select id="sim"><option value="0">OFF（カメラを使う）</option><option value="1">ON（スライダーで操作）</option></select></div>
+    <div class="field"><span>大きさ</span><input type="range" id="simSize" min="0" max="1" step="0.01" value="0.3"></div>
+    <div class="field"><span>ゆらぎ</span><input type="range" id="simFlick" min="0" max="1" step="0.01" value="0.3"></div>
+  </div>
+</details>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ========== 基本ユーティリティ ========== */
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('fr_' + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('fr_' + k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('fr_' + k); }catch(e){} }
+};
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500); }
+function status(msg){ $('#status').textContent = msg; }
+
+/* ========== ムード定義（横軸＝ゆらぎ、縦軸＝大きさ） ========== */
+const MOODS = {
+  ember:   { name:'熾火',     en:'EMBER',   desc:'小さく・穏やか', color:'#b45309', def:'ambient campfire' },
+  crackle: { name:'パチパチ', en:'CRACKLE', desc:'小さく・揺れる', color:'#eab308', def:'acoustic folk' },
+  steady:  { name:'安定燃焼', en:'STEADY',  desc:'大きく・穏やか', color:'#f97316', def:'chill jazz' },
+  roar:    { name:'燃え盛り', en:'ROAR',    desc:'大きく・激しい', color:'#ef4444', def:'upbeat funk soul' },
+  none:    { name:'炎なし',   en:'NO FLAME',desc:'',              color:'#57534e' }
+};
+const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
+
+/* ========== 設定 ========== */
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false }, LS.get('settings', {}));
+const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
+const saveSettings = () => LS.set('settings', settings);
+const saveSources = () => LS.set('sources', sources);
+
+function bindRange(id, key, fmt){
+  const el = $('#' + id), out = $('#v' + id[0].toUpperCase() + id.slice(1));
+  el.value = settings[key];
+  const show = () => { if(out) out.textContent = fmt(+el.value); };
+  show();
+  el.addEventListener('input', () => { settings[key] = +el.value; show(); saveSettings(); });
+}
+bindRange('hold', 'hold', v => v + '秒');
+bindRange('minPlay', 'minPlay', v => v === 0 ? 'なし' : (v >= 60 ? (v / 60) + '分' : v + '秒'));
+bindRange('sens', 'sens', v => v);
+bindRange('flickMax', 'flickMax', v => v.toFixed(2));
+$('#switchMode').value = settings.switchMode;
+$('#switchMode').onchange = e => { settings.switchMode = e.target.value; saveSettings(); };
+$('#showMask').value = settings.showMask ? '1' : '0';
+$('#showMask').onchange = e => { settings.showMask = e.target.value === '1'; saveSettings(); };
+$('#sim').value = settings.sim ? '1' : '0';
+$('#sim').onchange = e => { settings.sim = e.target.value === '1'; saveSettings(); };
+
+/* ========== ムードごとの選曲欄 ========== */
+let myPlaylists = [];          // {name, uri, total}
+const playlistTotals = LS.get('plTotals', {});
+function renderMoodRows(){
+  const box = $('#moodRows'); box.innerHTML = '';
+  MOOD_IDS.forEach(id => {
+    const m = MOODS[id];
+    const row = document.createElement('div'); row.className = 'mrow';
+    row.innerHTML = `<b style="color:${m.color}">${m.name}<span>${m.desc}</span></b>
+      <input type="text" data-id="${id}" placeholder="プレイリストURL または キーワード">
+      <select data-pick="${id}"><option value="">自分のプレイリストから選ぶ…</option>${myPlaylists.map(p => `<option value="${p.uri}">${escapeHtml(p.name)}</option>`).join('')}</select>
+      <button data-test="${id}">試聴</button>`;
+    box.appendChild(row);
+    const inp = row.querySelector('input'); inp.value = sources[id] || '';
+    inp.addEventListener('change', () => { sources[id] = inp.value.trim(); saveSources(); });
+    row.querySelector('select').addEventListener('change', e => { if(!e.target.value) return; inp.value = e.target.value; sources[id] = e.target.value; saveSources(); toast(m.name + ' に設定しました'); });
+    row.querySelector('button').addEventListener('click', () => playMood(id, true));
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+renderMoodRows();
+
+/* ========== Spotify 認証（PKCE） ========== */
+const REDIRECT = location.origin + location.pathname;
+$('#redirectUri').textContent = REDIRECT;
+$('#clientId').value = LS.get('clientId', '');
+$('#clientId').addEventListener('change', e => LS.set('clientId', e.target.value.trim()));
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative streaming user-read-email user-read-private';
+let tok = LS.get('tok', null);   // {access, refresh, exp}
+
+function b64url(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+async function login(){
+  const cid = $('#clientId').value.trim();
+  if(!cid){ toast('先に Client ID を入れてください'); $('#settings').open = true; return; }
+  LS.set('clientId', cid);
+  const arr = new Uint8Array(48); crypto.getRandomValues(arr);
+  const verifier = b64url(arr);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  LS.set('verifier', verifier);
+  const p = new URLSearchParams({ response_type:'code', client_id:cid, scope:SCOPES, code_challenge_method:'S256', code_challenge:challenge, redirect_uri:REDIRECT });
+  location.href = 'https://accounts.spotify.com/authorize?' + p.toString();
+}
+async function tokenRequest(params){
+  const res = await fetch('https://accounts.spotify.com/api/token', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(params) });
+  const j = await res.json();
+  if(!res.ok) throw new Error(j.error_description || j.error || 'token error');
+  tok = { access:j.access_token, refresh:j.refresh_token || (tok && tok.refresh), exp:Date.now() + (j.expires_in - 60) * 1000 };
+  LS.set('tok', tok);
+}
+async function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  if(q.get('error')){ toast('ログインできませんでした: ' + q.get('error')); history.replaceState(null, '', REDIRECT); return; }
+  const code = q.get('code'); if(!code) return;
+  history.replaceState(null, '', REDIRECT);
+  try{
+    await tokenRequest({ grant_type:'authorization_code', code, redirect_uri:REDIRECT, client_id:LS.get('clientId',''), code_verifier:LS.get('verifier','') });
+    toast('Spotify に接続しました');
+  }catch(e){ toast('接続エラー: ' + e.message); }
+}
+async function ensureToken(){
+  if(!tok) throw new Error('Spotify に未ログインです');
+  if(Date.now() > tok.exp) await tokenRequest({ grant_type:'refresh_token', refresh_token:tok.refresh, client_id:LS.get('clientId','') });
+}
+async function api(method, path, body, retried){
+  await ensureToken();
+  const res = await fetch('https://api.spotify.com/v1' + path, {
+    method, headers: Object.assign({ Authorization:'Bearer ' + tok.access }, body ? {'Content-Type':'application/json'} : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(res.status === 401 && !retried){ tok.exp = 0; return api(method, path, body, true); }
+  if(res.status === 204 || res.status === 202) return null;
+  const text = await res.text(); let j = null; try{ j = text ? JSON.parse(text) : null; }catch(e){}
+  if(!res.ok){
+    const msg = (j && j.error && (j.error.message || j.error)) || ('HTTP ' + res.status);
+    const err = new Error(msg); err.status = res.status; throw err;
+  }
+  return j;
+}
+function logout(){ tok = null; LS.del('tok'); updatePill(); toast('ログアウトしました'); }
+function updatePill(){ const p = $('#spPill'); if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
+$('#btnLogin').onclick = login;
+$('#btnLogout').onclick = logout;
+
+/* ========== 端末 ========== */
+let sdkDeviceId = null, sdkPlayer = null;
+function selectedDevice(){ return $('#deviceSel').value || null; }
+async function loadDevices(){
+  try{
+    const r = await api('GET', '/me/player/devices');
+    const sel = $('#deviceSel'), saved = LS.get('device', '');
+    const list = (r && r.devices) || [];
+    if(sdkDeviceId && !list.some(d => d.id === sdkDeviceId)) list.push({ id:sdkDeviceId, name:'このブラウザ', type:'Computer' });
+    sel.innerHTML = '<option value="">（自動：今アクティブな端末）</option>' + list.map(d => `<option value="${d.id}">${escapeHtml(d.name)}（${d.type}）${d.is_active ? ' ●' : ''}</option>`).join('');
+    if(list.some(d => d.id === saved)) sel.value = saved;
+    if(!list.length) toast('再生先が見つかりません。Spotifyアプリを開いてください');
+  }catch(e){ toast('端末を取得できません: ' + e.message); }
+}
+$('#deviceSel').onchange = e => LS.set('device', e.target.value);
+$('#btnDevices').onclick = loadDevices;
+$('#btnSdk').onclick = () => {
+  if(!tok){ toast('先にログインしてください'); return; }
+  if(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)){
+    toast('iPhone/iPadのブラウザでは使えません。Spotifyアプリを再生先にしてください'); return;
+  }
+  if(sdkPlayer){ toast('すでに有効です'); return; }
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    sdkPlayer = new Spotify.Player({ name:'FLAME RHYTHM', getOAuthToken: cb => { ensureToken().then(() => cb(tok.access)).catch(() => {}); }, volume:0.8 });
+    sdkPlayer.addListener('ready', ({ device_id }) => { sdkDeviceId = device_id; LS.set('device', device_id); loadDevices(); toast('このブラウザで再生できます'); });
+    sdkPlayer.addListener('initialization_error', ({ message }) => toast('初期化エラー: ' + message));
+    sdkPlayer.addListener('authentication_error', ({ message }) => toast('認証エラー: ' + message));
+    sdkPlayer.addListener('account_error', () => toast('Spotify Premium が必要です'));
+    sdkPlayer.connect();
+    if(sdkPlayer.activateElement) sdkPlayer.activateElement();
+  };
+  const s = document.createElement('script'); s.src = 'https://sdk.scdn.co/spotify-player.js'; document.head.appendChild(s);
+};
+
+/* ========== プレイリスト ========== */
+async function loadPlaylists(){
+  try{
+    const r = await api('GET', '/me/playlists?limit=50');
+    myPlaylists = ((r && r.items) || []).filter(Boolean).map(p => ({ name:p.name, uri:p.uri, total:(p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? null }));
+    myPlaylists.forEach(p => { if(p.total != null) playlistTotals[p.uri] = p.total; });
+    LS.set('plTotals', playlistTotals);
+    renderMoodRows();
+    toast(myPlaylists.length + '件のプレイリストを読み込みました');
+  }catch(e){ toast('読み込めません: ' + e.message); }
+}
+$('#btnPlaylists').onclick = loadPlaylists;
+
+function parseUri(src){
+  let m = src.match(/spotify:(playlist|album|artist):([A-Za-z0-9]+)/);
+  if(m) return `spotify:${m[1]}:${m[2]}`;
+  m = src.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|artist)\/([A-Za-z0-9]+)/);
+  if(m) return `spotify:${m[1]}:${m[2]}`;
+  return null;
+}
+
+/* ========== 再生制御 ========== */
+let playingMood = null, lastSwitchAt = 0, pendingMood = null, autoOn = false, playerState = null;
+
+async function playMood(id, manual){
+  if(!id || id === 'none') return;
+  if(!tok){ toast('Spotify にログインしてください'); $('#settings').open = true; return; }
+  const src = (sources[id] || '').trim();
+  if(!src){ toast(MOODS[id].name + ' の曲が未設定です'); return; }
+  try{
+    let uri = parseUri(src), total = uri ? playlistTotals[uri] : null;
+    if(!uri){
+      const r = await api('GET', `/search?q=${encodeURIComponent(src)}&type=playlist&limit=10`);
+      const items = ((r && r.playlists && r.playlists.items) || []).filter(Boolean);
+      if(!items.length) throw new Error('「' + src + '」でプレイリストが見つかりません');
+      const p = items[Math.floor(Math.random() * Math.min(items.length, 5))];
+      uri = p.uri; total = (p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? null;
+    }
+    const dev = selectedDevice();
+    const body = { context_uri:uri };
+    if(uri.includes(':playlist:') && total > 1) body.offset = { position: Math.floor(Math.random() * total) };
+    await api('PUT', '/me/player/play' + (dev ? '?device_id=' + dev : ''), body);
+    api('PUT', '/me/player/shuffle?state=true' + (dev ? '&device_id=' + dev : '')).catch(() => {});
+    playingMood = id; lastSwitchAt = Date.now(); pendingMood = null;
+    $('#npMood').textContent = '♪ ' + MOODS[id].name + ' の選曲';
+    status((manual ? '手動' : '自動') + 'で「' + MOODS[id].name + '」に切り替えました');
+    setTimeout(pollPlayer, 1500);
+  }catch(e){
+    if(e.status === 404) toast('再生先の端末がありません。Spotifyアプリを開くか、設定の「再生先」を選んでください');
+    else if(e.status === 403) toast('再生できません（Spotify Premium が必要です）');
+    else toast('再生エラー: ' + e.message);
+  }
+}
+$('#btnPlayNow').onclick = () => playMood(stableMood !== 'none' ? stableMood : candidate, true);
+$('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
+$('#btnAuto').onclick = () => {
+  autoOn = !autoOn;
+  const b = $('#btnAuto'); b.textContent = '自動選曲 ' + (autoOn ? 'ON' : 'OFF'); b.classList.toggle('on', autoOn);
+  if(autoOn){
+    if(!tok){ toast('Spotify にログインすると曲が流れます'); }
+    if(stableMood && stableMood !== 'none' && stableMood !== playingMood) pendingMood = stableMood;
+    maybeSwitch(true);
+  }
+};
+
+async function pollPlayer(){
+  if(!tok) return;
+  try{
+    playerState = await api('GET', '/me/player');
+    const it = playerState && playerState.item;
+    if(it){
+      $('#npTitle').textContent = it.name;
+      $('#npArtist').textContent = (it.artists || []).map(a => a.name).join(', ');
+      const img = it.album && it.album.images && it.album.images[it.album.images.length > 1 ? 1 : 0];
+      $('#npImg').src = img ? img.url : '';
+    }
+    maybeSwitch(false);
+  }catch(e){ /* 通信の一時エラーは無視 */ }
+}
+setInterval(pollPlayer, 4000);
+
+function maybeSwitch(force){
+  if(!autoOn || !pendingMood || !tok) return;
+  const elapsed = Date.now() - lastSwitchAt;
+  const firstTime = !playingMood;
+  if(!firstTime && elapsed < settings.minPlay * 1000) return;
+  const isPlaying = playerState && playerState.is_playing;
+  const remaining = playerState && playerState.item ? playerState.item.duration_ms - playerState.progress_ms : 0;
+  if(firstTime || force && !isPlaying || settings.switchMode === 'now' || !isPlaying || remaining < 7000){
+    playMood(pendingMood, false);
+  }
+}
+
+/* ========== カメラと炎の解析 ========== */
+const video = $('#video'), overlay = $('#overlay'), octx = overlay.getContext('2d');
+const AW = 96, AH = 72, N = AW * AH, FPS = 12, WIN = FPS * 3;
+const work = document.createElement('canvas'); work.width = AW; work.height = AH;
+const wctx = work.getContext('2d', { willReadFrequently:true });
+const maskCanvas = document.createElement('canvas'); maskCanvas.width = AW; maskCanvas.height = AH;
+const mctx = maskCanvas.getContext('2d'); const maskImg = mctx.createImageData(AW, AH);
+let mask = new Uint8Array(N), prevMask = new Uint8Array(N);
+let roi = LS.get('roi', { x:0, y:0, w:1, h:1 });
+let stream = null, wakeLock = null;
+const hist = [];        // {area, ratio}
+let sizeRef = 0.02, emaSize = 0, emaFlick = 0;
+const DECAY = Math.pow(0.5, 1 / (FPS * 300));   // 5分で半減
+const trail = [];
+
+async function startCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+    video.srcObject = stream; await video.play();
+    video.onloadedmetadata = fitCam; fitCam();
+    $('#camHint').style.display = 'none';
+    $('#btnCam').textContent = 'カメラ停止'; $('#btnCam').classList.remove('primary');
+    requestWake();
+    status('解析中…（三脚などで固定すると安定します）');
+  }catch(e){ toast('カメラを使えません: ' + e.message); }
+}
+function stopCamera(){
+  if(stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+  $('#camHint').style.display = 'flex';
+  $('#btnCam').textContent = 'カメラ開始'; $('#btnCam').classList.add('primary');
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+}
+function fitCam(){
+  if(video.videoWidth) $('#cam').style.aspectRatio = video.videoWidth + '/' + video.videoHeight;
+  const r = overlay.getBoundingClientRect();
+  overlay.width = Math.round(r.width * devicePixelRatio); overlay.height = Math.round(r.height * devicePixelRatio);
+}
+window.addEventListener('resize', fitCam);
+$('#btnCam').onclick = () => stream ? stopCamera() : startCamera();
+
+async function requestWake(){ try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && stream) requestWake(); });
+
+/* 解析範囲のドラッグ指定 */
+let drag = null;
+overlay.addEventListener('pointerdown', e => {
+  if(!stream) return;
+  const r = overlay.getBoundingClientRect();
+  drag = { x0:(e.clientX - r.left) / r.width, y0:(e.clientY - r.top) / r.height };
+  overlay.setPointerCapture(e.pointerId);
+});
+overlay.addEventListener('pointermove', e => {
+  if(!drag) return;
+  const r = overlay.getBoundingClientRect();
+  const x1 = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y1 = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  drag.r = { x:Math.min(drag.x0, x1), y:Math.min(drag.y0, y1), w:Math.abs(x1 - drag.x0), h:Math.abs(y1 - drag.y0) };
+});
+overlay.addEventListener('pointerup', () => {
+  if(drag && drag.r && drag.r.w > 0.05 && drag.r.h > 0.05){ roi = drag.r; LS.set('roi', roi); resetRef(); toast('解析範囲を設定しました'); }
+  drag = null;
+});
+$('#btnRoiReset').onclick = () => { roi = { x:0, y:0, w:1, h:1 }; LS.set('roi', roi); resetRef(); };
+function resetRef(){ sizeRef = 0.02; hist.length = 0; }
+$('#btnRefReset').onclick = () => { resetRef(); toast('基準をリセットしました'); };
+
+function analyzeFrame(){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if(!vw) return null;
+  wctx.drawImage(video, roi.x * vw, roi.y * vh, roi.w * vw, roi.h * vh, 0, 0, AW, AH);
+  const d = wctx.getImageData(0, 0, AW, AH).data;
+  const T = settings.sens, core = Math.max(T + 40, 235);
+  let fire = 0, changed = 0;
+  for(let i = 0, p = 0; i < N; i++, p += 4){
+    const r = d[p], g = d[p + 1], b = d[p + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    // 炎：赤が強く(R≧G)、青との差が大きい画素 ＋ 白く飛んだ芯の部分
+    const m = ((r > T && r >= g && r - b > 50) || (lum > core && r >= b)) ? 1 : 0;
+    mask[i] = m; fire += m;
+    if(m !== prevMask[i]) changed++;
+  }
+  const t = prevMask; prevMask = mask; mask = t;
+  const area = fire / N;
+  return { area, ratio: changed / Math.max(fire, N * 0.004) };
+}
+
+function drawOverlay(){
+  const W = overlay.width, H = overlay.height;
+  octx.clearRect(0, 0, W, H);
+  if(!stream) return;
+  const rx = roi.x * W, ry = roi.y * H, rw = roi.w * W, rh = roi.h * H;
+  if(settings.showMask){
+    const md = maskImg.data;
+    for(let i = 0, p = 0; i < N; i++, p += 4){ const m = prevMask[i]; md[p] = 56; md[p + 1] = 189; md[p + 2] = 248; md[p + 3] = m ? 140 : 0; }
+    mctx.putImageData(maskImg, 0, 0);
+    octx.imageSmoothingEnabled = false;
+    octx.drawImage(maskCanvas, rx, ry, rw, rh);
+  }
+  octx.strokeStyle = 'rgba(249,115,22,.9)'; octx.lineWidth = 2 * devicePixelRatio; octx.setLineDash([8, 6]);
+  octx.strokeRect(rx, ry, rw, rh);
+  if(drag && drag.r){ octx.strokeStyle = '#fde047'; octx.strokeRect(drag.r.x * W, drag.r.y * H, drag.r.w * W, drag.r.h * H); }
+  octx.setLineDash([]);
+}
+
+/* ========== ムード判定（ヒステリシス付き） ========== */
+const side = { big:false, active:false }, HYS = 0.08;
+let candidate = 'none', candSince = Date.now(), stableMood = null;
+
+function decide(sizeN, flickN, raw){
+  if(sizeN > 0.5 + HYS) side.big = true; else if(sizeN < 0.5 - HYS) side.big = false;
+  if(flickN > 0.5 + HYS) side.active = true; else if(flickN < 0.5 - HYS) side.active = false;
+  let m = side.big ? (side.active ? 'roar' : 'steady') : (side.active ? 'crackle' : 'ember');
+  if(raw < 0.002) m = 'none';
+  const now = Date.now();
+  if(m !== candidate){ candidate = m; candSince = now; }
+  const waited = (now - candSince) / 1000;
+  if(stableMood === null || (candidate !== stableMood && waited >= settings.hold)){
+    stableMood = candidate;
+    onMoodChange(stableMood);
+  }
+  const cand = $('#moodCand');
+  if(candidate !== stableMood) cand.textContent = `→ ${MOODS[candidate].name} に変わりそう（${Math.max(0, Math.ceil(settings.hold - waited))}秒）`;
+  else cand.textContent = MOODS[stableMood].desc;
+}
+function onMoodChange(m){
+  const M = MOODS[m];
+  $('#moodName').textContent = M.name; $('#moodEn').textContent = M.en; $('#moodDot').style.color = M.color;
+  if(m === 'none' || m === playingMood){ pendingMood = null; return; }
+  pendingMood = m;
+  maybeSwitch(false);
+}
+
+/* ========== 2Dマップ ========== */
+const map = $('#map'), mapCtx = map.getContext('2d');
+function drawMap(x, y){
+  const S = map.width, c = mapCtx, h = S / 2;
+  c.clearRect(0, 0, S, S);
+  const cells = { ember:[0, h], crackle:[h, h], steady:[0, 0], roar:[h, 0] };
+  for(const id of MOOD_IDS){
+    const [cx, cy] = cells[id];
+    c.fillStyle = MOODS[id].color + (id === stableMood ? '55' : '1f');
+    c.fillRect(cx + 2, cy + 2, h - 4, h - 4);
+    c.fillStyle = 'rgba(243,233,223,.75)'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+    c.fillText(MOODS[id].name, cx + h / 2, cy + h / 2 + 5);
+  }
+  c.fillStyle = '#a8968a'; c.font = '11px sans-serif';
+  c.textAlign = 'left'; c.fillText('ゆらぎ →', 6, S - 6);
+  c.save(); c.translate(12, S - 70); c.rotate(-Math.PI / 2); c.fillText('大きさ →', 0, 0); c.restore();
+  trail.push([x, y]); if(trail.length > 60) trail.shift();
+  trail.forEach(([tx, ty], i) => { c.fillStyle = `rgba(253,224,71,${i / trail.length * 0.5})`; c.beginPath(); c.arc(tx * S, (1 - ty) * S, 3, 0, Math.PI * 2); c.fill(); });
+  c.fillStyle = '#fde047'; c.shadowColor = '#f97316'; c.shadowBlur = 16;
+  c.beginPath(); c.arc(x * S, (1 - y) * S, 8, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
+}
+
+/* ========== メインループ ========== */
+function tick(){
+  let sizeN, flickN, raw;
+  if(settings.sim){
+    sizeN = +$('#simSize').value; flickN = +$('#simFlick').value; raw = sizeN > 0.02 ? 0.1 : 0;
+  }else if(stream){
+    const r = analyzeFrame(); if(!r) return;
+    hist.push(r); if(hist.length > WIN) hist.shift();
+    const size = hist.reduce((s, h) => s + h.area, 0) / hist.length;
+    const flick = hist.reduce((s, h) => s + h.ratio, 0) / hist.length;
+    sizeRef = size > sizeRef ? size : Math.max(0.02, sizeRef * DECAY);
+    emaSize += (size / sizeRef - emaSize) * 0.15;
+    emaFlick += (flick / settings.flickMax - emaFlick) * 0.15;
+    sizeN = Math.min(1, emaSize); flickN = Math.min(1, emaFlick); raw = size;
+    drawOverlay();
+  }else return;
+  $('#bSize').style.width = (sizeN * 100) + '%'; $('#vSize').textContent = Math.round(sizeN * 100) + '%';
+  $('#bFlick').style.width = (flickN * 100) + '%'; $('#vFlick').textContent = Math.round(flickN * 100) + '%';
+  if(settings.sim || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
+  drawMap(flickN, sizeN);
+}
+setInterval(tick, 1000 / FPS);
+
+/* ========== 起動 ========== */
+(async () => {
+  await handleRedirect();
+  updatePill();
+  drawMap(0, 0);
+  if(tok){ loadDevices(); pollPlayer(); }
+  else $('#settings').open = true;
+  if(!window.isSecureContext) toast('カメラとログインには https のページで開く必要があります');
+})();
+</script>
+</body>
+</html>
