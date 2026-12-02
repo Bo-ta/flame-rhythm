@@ -142,6 +142,8 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <p class="note">プレイリストのURL（open.spotify.com/playlist/…）か、検索キーワードを入れます。キーワードの場合はプレイリスト検索の上位からランダムに選びます。</p>
     <div id="moodRows"></div>
     <div class="row"><button id="btnPlaylists">自分のプレイリストを読み込む</button></div>
+    <div class="field"><span>検索で除外する言葉</span><input type="text" id="exclude"></div>
+    <p class="note">キーワード検索のとき、プレイリストの名前か説明にこれらの言葉（カンマ区切り）が入っていれば選びません。焚き火の音や環境音のプレイリストを避けるためのものです。ただし、名前にも説明にも書かれていない環境音のプレイリストまでは見分けられません（他の人のプレイリストの中身は、今のSpotifyの制限で読めないため）。</p>
 
     <h3>4. 切替のルール</h3>
     <div class="field"><span>ムード確定までの時間 <b id="vHold"></b></span><input type="range" id="hold" min="5" max="90" step="5"></div>
@@ -183,7 +185,7 @@ function status(msg){ $('#status').textContent = msg; }
 
 /* ========== ムード定義（横軸＝ゆらぎ、縦軸＝大きさ） ========== */
 const MOODS = {
-  ember:   { name:'熾火',     en:'EMBER',   desc:'小さく・穏やか', color:'#b45309', def:'ambient campfire' },
+  ember:   { name:'熾火',     en:'EMBER',   desc:'小さく・穏やか', color:'#b45309', def:'ambient piano' },
   crackle: { name:'パチパチ', en:'CRACKLE', desc:'小さく・揺れる', color:'#eab308', def:'acoustic folk' },
   steady:  { name:'安定燃焼', en:'STEADY',  desc:'大きく・穏やか', color:'#f97316', def:'chill jazz' },
   roar:    { name:'燃え盛り', en:'ROAR',    desc:'大きく・激しい', color:'#ef4444', def:'upbeat funk soul' },
@@ -192,8 +194,10 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
+if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
+const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
 const saveSettings = () => LS.set('settings', settings);
 const saveSources = () => LS.set('sources', sources);
 
@@ -212,6 +216,8 @@ $('#switchMode').value = settings.switchMode;
 $('#switchMode').onchange = e => { settings.switchMode = e.target.value; saveSettings(); };
 $('#showMask').value = settings.showMask ? '1' : '0';
 $('#showMask').onchange = e => { settings.showMask = e.target.value === '1'; saveSettings(); };
+$('#exclude').value = settings.exclude ?? DEFAULT_EXCLUDE;
+$('#exclude').addEventListener('change', e => { settings.exclude = e.target.value; saveSettings(); });
 $('#fade').value = settings.fade ? '1' : '0';
 $('#fade').onchange = e => { settings.fade = e.target.value === '1'; saveSettings(); };
 $('#sim').value = settings.sim ? '1' : '0';
@@ -369,9 +375,16 @@ async function playMood(id, manual){
   try{
     let uri = parseUri(src), total = uri ? playlistTotals[uri] : null;
     if(!uri){
-      const r = await api('GET', `/search?q=${encodeURIComponent(src)}&type=playlist&limit=10`);
-      const items = ((r && r.playlists && r.playlists.items) || []).filter(Boolean);
-      if(!items.length) throw new Error('「' + src + '」でプレイリストが見つかりません');
+      const ng = (settings.exclude ?? DEFAULT_EXCLUDE).split(/[,、]/).map(w => w.trim().toLowerCase()).filter(Boolean);
+      const ok = p => { const t = ((p.name || '') + ' ' + (p.description || '')).toLowerCase(); return !ng.some(w => t.includes(w)); };
+      let items = [];
+      for(let off = 0; off < 30 && items.length < 5; off += 10){   // 除外で減ったら次の10件も見る
+        const r = await api('GET', `/search?q=${encodeURIComponent(src)}&type=playlist&limit=10&offset=${off}`);
+        const got = ((r && r.playlists && r.playlists.items) || []).filter(Boolean);
+        items = items.concat(got.filter(ok));
+        if(got.length < 10) break;
+      }
+      if(!items.length) throw new Error('「' + src + '」で条件に合うプレイリストが見つかりません');
       const p = items[Math.floor(Math.random() * Math.min(items.length, 5))];
       uri = p.uri; total = (p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? null;
     }
