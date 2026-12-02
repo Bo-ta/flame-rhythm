@@ -53,6 +53,14 @@ button:disabled{opacity:.4}
 .prog .track{height:5px;transition:height .15s;background:#3a2a20;border-radius:3px;overflow:hidden}
 .prog .track i{display:block;height:100%;width:0;background:var(--text);border-radius:3px}
 .prog .time{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:5px;font-variant-numeric:tabular-nums}
+.upnext{display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.upnext img{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#2a1f18;flex:none}
+.upnext img:not([src]),.upnext img[src='']{visibility:hidden}
+.upnext .lb{font-size:10px;letter-spacing:.14em;color:var(--mute)}
+.upnext .t{font-size:13px;font-weight:700;margin-top:2px}
+.upnext .a{font-size:11px;color:var(--mute)}
+.upnext .w{font-size:11px;color:var(--crackle);margin-top:3px}
+.upnext button{margin-left:auto;padding:8px 12px;font-size:12px;flex:none}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -115,6 +123,11 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
         <div><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div><div class="m" id="npMood"></div></div>
       </div>
       <div class="prog"><div class="hit" id="pgHit"><div class="track"><i id="pgBar"></i></div></div><div class="time"><span id="pgNow">0:00</span><span id="pgDur">0:00</span></div></div>
+      <div class="upnext">
+        <img id="nxImg" alt="">
+        <div><div class="lb" id="nxLabel">次の曲</div><div class="t" id="nxTitle">–</div><div class="a" id="nxArtist"></div><div class="w" id="nxWarn"></div></div>
+        <button id="btnNext2">この曲へ ⏭</button>
+      </div>
     </div>
   </section>
 </main>
@@ -367,27 +380,67 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function setVolume(v, dev){ return api('PUT', `/me/player/volume?volume_percent=${Math.round(v)}` + (dev ? '&device_id=' + dev : '')); }
 async function fadeTo(from, to, dev, ms){ const steps = 6; for(let i = 1; i <= steps; i++){ await setVolume(from + (to - from) * i / steps, dev); await sleep(ms / steps); } }
 
+/* ムードの設定（URL or キーワード）から、再生するプレイリスト等を決める */
+async function resolveSource(id){
+  const src = (sources[id] || '').trim();
+  if(!src) throw new Error(MOODS[id].name + ' の曲が未設定です');
+  let uri = parseUri(src);
+  if(uri){
+    const own = myPlaylists.find(p => p.uri === uri);
+    return { uri, total: playlistTotals[uri] ?? null, name: own ? own.name : null };
+  }
+  const ng = (settings.exclude ?? DEFAULT_EXCLUDE).split(/[,、]/).map(w => w.trim().toLowerCase()).filter(Boolean);
+  const ok = p => { const t = ((p.name || '') + ' ' + (p.description || '')).toLowerCase(); return !ng.some(w => t.includes(w)); };
+  let items = [];
+  for(let off = 0; off < 30 && items.length < 5; off += 10){   // 除外で減ったら次の10件も見る
+    const r = await api('GET', `/search?q=${encodeURIComponent(src)}&type=playlist&limit=10&offset=${off}`);
+    const got = ((r && r.playlists && r.playlists.items) || []).filter(Boolean);
+    items = items.concat(got.filter(ok));
+    if(got.length < 10) break;
+  }
+  if(!items.length) throw new Error('「' + src + '」で条件に合うプレイリストが見つかりません');
+  const p = items[Math.floor(Math.random() * Math.min(items.length, 5))];
+  return { uri:p.uri, total:(p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? null, name:p.name };
+}
+/* プレイリストから最初にかける1曲を選ぶ（中身を読めるのは自分のプレイリストだけ） */
+async function pickTrack(src){
+  if(!src.uri.includes(':playlist:')) return null;
+  const pid = src.uri.split(':')[2];
+  const start = src.total > 50 ? Math.floor(Math.random() * (src.total - 49)) : 0;
+  for(const ep of ['items', 'tracks']){
+    try{
+      const r = await api('GET', `/playlists/${pid}/${ep}?limit=50&offset=${start}`);
+      const list = ((r && r.items) || []).map(x => x && (x.item || x.track)).filter(t => t && t.uri && t.type !== 'episode' && !t.is_local);
+      if(!list.length) return null;
+      return list[Math.floor(Math.random() * list.length)];
+    }catch(e){ if(e.status !== 404) return null; }
+  }
+  return null;
+}
+/* 切り替え予定のムードの「最初の1曲」を先に決めておく */
+let nextPick = null, preparing = null;
+async function prepareNext(id){
+  if(!tok || !id || id === 'none') return;
+  if(nextPick && nextPick.mood === id) return;
+  if(preparing === id) return;
+  preparing = id;
+  try{
+    const src = await resolveSource(id);
+    const track = await pickTrack(src);
+    if(pendingMood === id) nextPick = { mood:id, src, track };
+  }catch(e){ /* 再生時にもう一度試す */ }
+  preparing = null;
+  renderNext();
+}
+
 async function playMood(id, manual){
   if(!id || id === 'none') return;
   if(!tok){ toast('Spotify にログインしてください'); $('#settings').open = true; return; }
-  const src = (sources[id] || '').trim();
-  if(!src){ toast(MOODS[id].name + ' の曲が未設定です'); return; }
+  if(!(sources[id] || '').trim()){ toast(MOODS[id].name + ' の曲が未設定です'); return; }
   try{
-    let uri = parseUri(src), total = uri ? playlistTotals[uri] : null;
-    if(!uri){
-      const ng = (settings.exclude ?? DEFAULT_EXCLUDE).split(/[,、]/).map(w => w.trim().toLowerCase()).filter(Boolean);
-      const ok = p => { const t = ((p.name || '') + ' ' + (p.description || '')).toLowerCase(); return !ng.some(w => t.includes(w)); };
-      let items = [];
-      for(let off = 0; off < 30 && items.length < 5; off += 10){   // 除外で減ったら次の10件も見る
-        const r = await api('GET', `/search?q=${encodeURIComponent(src)}&type=playlist&limit=10&offset=${off}`);
-        const got = ((r && r.playlists && r.playlists.items) || []).filter(Boolean);
-        items = items.concat(got.filter(ok));
-        if(got.length < 10) break;
-      }
-      if(!items.length) throw new Error('「' + src + '」で条件に合うプレイリストが見つかりません');
-      const p = items[Math.floor(Math.random() * Math.min(items.length, 5))];
-      uri = p.uri; total = (p.items && p.items.total) ?? (p.tracks && p.tracks.total) ?? null;
-    }
+    const pick = nextPick && nextPick.mood === id ? nextPick : null;
+    const src = pick ? pick.src : await resolveSource(id);
+    const uri = src.uri, total = src.total;
     const dev = selectedDevice();
     const body = { context_uri:uri };
     const pd = playerState && playerState.device;
@@ -395,12 +448,13 @@ async function playMood(id, manual){
     const vol0 = canFade ? pd.volume_percent : 0;
     switching = true;
     if(canFade){ try{ await fadeTo(vol0, 0, dev, 2500); }catch(e){} }
-    if(uri.includes(':playlist:') && total > 1) body.offset = { position: Math.floor(Math.random() * total) };
+    if(pick && pick.track) body.offset = { uri: pick.track.uri };   // 「次の曲」に表示していた曲から始める
+    else if(uri.includes(':playlist:') && total > 1) body.offset = { position: Math.floor(Math.random() * total) };
     await api('PUT', '/me/player/play' + (dev ? '?device_id=' + dev : ''), body);
     api('PUT', '/me/player/shuffle?state=true' + (dev ? '&device_id=' + dev : '')).catch(() => {});
     userPaused = false; updatePauseBtn(true);
     if(canFade){ await sleep(600); try{ await fadeTo(0, vol0, dev, 2500); }catch(e){} }
-    playingMood = id; lastSwitchAt = Date.now(); pendingMood = null;
+    playingMood = id; lastSwitchAt = Date.now(); pendingMood = null; nextPick = null;
     $('#npMood').textContent = '♪ ' + MOODS[id].name + ' の選曲';
     status((manual ? '手動' : '自動') + 'で「' + MOODS[id].name + '」に切り替えました');
     switching = false;
@@ -428,6 +482,7 @@ $('#btnPause').onclick = async () => {
     setTimeout(pollPlayer, 800);
   }catch(e){ toast('操作できません: ' + e.message); }
 };
+$('#btnNext2').onclick = () => switchPlanned() ? playMood(pendingMood, true) : $('#btnNext').click();
 $('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
 $('#btnAuto').onclick = () => {
   autoOn = !autoOn;
@@ -437,6 +492,7 @@ $('#btnAuto').onclick = () => {
     if(stableMood && stableMood !== 'none' && stableMood !== playingMood) pendingMood = stableMood;
     maybeSwitch(true);
   }
+  updateNextWarn();
 };
 
 async function pollPlayer(){
@@ -452,8 +508,56 @@ async function pollPlayer(){
       const img = it.album && it.album.images && it.album.images[it.album.images.length > 1 ? 1 : 0];
       $('#npImg').src = img ? img.url : '';
     }
+    const id = it ? it.id || it.uri : null;
+    if(id !== lastItemId || Date.now() - queueAt > 20000){ lastItemId = id; loadQueue(); }
+    updateNextWarn();
     maybeSwitch(false);
   }catch(e){ /* 通信の一時エラーは無視 */ }
+}
+
+/* 次の曲（Spotifyの再生キューの先頭） */
+let lastItemId = null, queueAt = 0, queueOk = true;
+async function loadQueue(){
+  queueAt = Date.now();
+  if(!queueOk) return;
+  try{
+    const q = await api('GET', '/me/player/queue');
+    queueNext = (q && q.queue && q.queue[0]) || null;
+  }catch(e){
+    if(e.status === 403 || e.status === 404 && /endpoint|not found/i.test(e.message)){ queueOk = false; queueErr = e.message; }
+  }
+  renderNext();
+}
+let queueNext = null, queueErr = null;
+function showTrack(t){
+  $('#nxTitle').textContent = t ? t.name : '–';
+  $('#nxArtist').textContent = t ? (t.artists || (t.show ? [t.show] : [])).map(a => a.name).join(', ') : '';
+  const imgs = t ? ((t.album && t.album.images) || t.images || []) : [];
+  const img = imgs[imgs.length - 1];
+  $('#nxImg').src = img ? img.url : '';
+}
+function switchPlanned(){ return autoOn && pendingMood && pendingMood !== playingMood; }
+function renderNext(){
+  const w = $('#nxWarn'), lb = $('#nxLabel');
+  if(switchPlanned()){
+    const M = MOODS[pendingMood];
+    lb.textContent = '次の曲（' + M.name + ' に切り替え）'; lb.style.color = M.color;
+    const pk = nextPick && nextPick.mood === pendingMood ? nextPick : null;
+    if(pk && pk.track){ showTrack(pk.track); w.textContent = pk.src.name ? '「' + pk.src.name + '」から' : ''; }
+    else if(pk){ showTrack(null); $('#nxTitle').textContent = pk.src.name ? '「' + pk.src.name + '」のどれか' : M.name + ' のリストのどれか'; w.textContent = '※ 他の人のプレイリストは中身を読めないため、曲名は再生されるまで分かりません'; }
+    else { showTrack(null); $('#nxTitle').textContent = '選曲中…'; w.textContent = ''; }
+    $('#btnNext2').textContent = '今すぐ切替 ⏭';
+  }else{
+    lb.textContent = '次の曲'; lb.style.color = '';
+    if(queueErr){ showTrack(null); $('#nxTitle').textContent = '取得できません'; $('#nxArtist').textContent = queueErr; }
+    else showTrack(queueNext);
+    w.textContent = '';
+    $('#btnNext2').textContent = 'この曲へ ⏭';
+  }
+}
+function updateNextWarn(){
+  if(switchPlanned()) prepareNext(pendingMood);
+  renderNext();
 }
 setInterval(pollPlayer, 4000);
 
@@ -629,8 +733,10 @@ function decide(sizeN, flickN, raw){
 function onMoodChange(m){
   const M = MOODS[m];
   $('#moodName').textContent = M.name; $('#moodEn').textContent = M.en; $('#moodDot').style.color = M.color;
-  if(m === 'none' || m === playingMood){ pendingMood = null; return; }
+  if(m === 'none' || m === playingMood){ pendingMood = null; nextPick = null; renderNext(); return; }
   pendingMood = m;
+  if(nextPick && nextPick.mood !== m) nextPick = null;
+  updateNextWarn();
   maybeSwitch(false);
 }
 
