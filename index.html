@@ -40,27 +40,32 @@ button:disabled{opacity:.4}
 .meter label{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .bar{height:10px;background:#2a1f18;border-radius:6px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b45309,#f97316,#fde047);transition:width .2s}
-.map{width:100%;aspect-ratio:1/1;max-width:340px;display:block;margin:14px auto 0}
-.np{display:flex;gap:12px;align-items:center;margin-top:4px}
+.map{width:100%;aspect-ratio:1/1;max-width:300px;display:block;margin:14px auto 0}
+.card.sub{background:#160f0c;margin-top:14px;padding:14px}
+.card.sub > .lb{font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:10px;font-weight:700}
+.np{display:flex;gap:14px;align-items:center}
 .np img:not([src]),.np img[src='']{visibility:hidden}
-.np img{width:64px;height:64px;border-radius:6px;object-fit:cover;background:#2a1f18;flex:none}
-.np .t{font-weight:700;font-size:15px}
-.np .a{font-size:12px;color:var(--mute);margin-top:2px}
-.np .m{font-size:11px;color:var(--accent);margin-top:4px;letter-spacing:.08em}
+.np img{width:88px;height:88px;border-radius:8px;object-fit:cover;background:#2a1f18;flex:none}
+.np .tx{min-width:0;flex:1}
+.np .t{font-weight:800;font-size:19px;line-height:1.3}
+.np .a{font-size:13px;color:var(--mute);margin-top:4px}
+.genre{flex:none;text-align:right;max-width:45%}
+.genre .chip{display:inline-block;font-size:18px;font-weight:800;padding:8px 16px;border-radius:999px;border:2px solid var(--line);color:var(--mute)}
+.genre .src{font-size:11px;color:var(--mute);margin-top:6px;line-height:1.4;word-break:break-all}
 .prog{margin-top:12px}
 .prog .hit{padding:8px 0;cursor:pointer;touch-action:none}
 .prog .hit:hover .track{height:7px}
 .prog .track{height:5px;transition:height .15s;background:#3a2a20;border-radius:3px;overflow:hidden}
 .prog .track i{display:block;height:100%;width:0;background:var(--text);border-radius:3px}
 .prog .time{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:5px;font-variant-numeric:tabular-nums}
-.upnext{display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.upnext img{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#2a1f18;flex:none}
+.upnext{display:flex;gap:14px;align-items:center}
+.upnext .tx{min-width:0;flex:1}
+.upnext img{width:72px;height:72px;border-radius:8px;object-fit:cover;background:#2a1f18;flex:none}
 .upnext img:not([src]),.upnext img[src='']{visibility:hidden}
-.upnext .lb{font-size:10px;letter-spacing:.14em;color:var(--mute)}
-.upnext .t{font-size:13px;font-weight:700;margin-top:2px}
-.upnext .a{font-size:11px;color:var(--mute)}
-.upnext .w{font-size:11px;color:var(--crackle);margin-top:3px}
-.upnext button{margin-left:auto;padding:8px 12px;font-size:12px;flex:none}
+.upnext .t{font-size:17px;font-weight:800;line-height:1.3}
+.upnext .a{font-size:13px;color:var(--mute);margin-top:4px}
+.upnext .w{font-size:12px;margin-top:6px;color:var(--crackle);margin-top:3px}
+.upnext button{padding:12px 14px;font-size:14px;flex:none}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -103,6 +108,15 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnRoiReset">範囲リセット</button>
     </div>
     <div class="status" id="status"></div>
+    <div class="card sub nowcard">
+      <div class="lb">今の曲</div>
+      <div class="np">
+        <img id="npImg" alt="">
+        <div class="tx"><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div></div>
+        <div class="genre"><div class="chip" id="npMood">—</div><div class="src" id="npSrc"></div></div>
+      </div>
+      <div class="prog"><div class="hit" id="pgHit"><div class="track"><i id="pgBar"></i></div></div><div class="time"><span id="pgNow">0:00</span><span id="pgDur">0:00</span></div></div>
+    </div>
   </section>
 
   <section class="card">
@@ -117,15 +131,11 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <div class="meter"><label><span>炎の大きさ</span><span id="vSize">–</span></label><div class="bar"><i id="bSize"></i></div></div>
     <div class="meter"><label><span>ゆらぎの強さ</span><span id="vFlick">–</span></label><div class="bar"><i id="bFlick"></i></div></div>
     <canvas class="map" id="map" width="340" height="340"></canvas>
-    <div class="card" style="margin-top:14px;padding:12px">
-      <div class="np">
-        <img id="npImg" alt="">
-        <div><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div><div class="m" id="npMood"></div></div>
-      </div>
-      <div class="prog"><div class="hit" id="pgHit"><div class="track"><i id="pgBar"></i></div></div><div class="time"><span id="pgNow">0:00</span><span id="pgDur">0:00</span></div></div>
+    <div class="card sub nextcard">
+      <div class="lb" id="nxLabel">次の曲</div>
       <div class="upnext">
         <img id="nxImg" alt="">
-        <div><div class="lb" id="nxLabel">次の曲</div><div class="t" id="nxTitle">–</div><div class="a" id="nxArtist"></div><div class="w" id="nxWarn"></div></div>
+        <div class="tx"><div class="t" id="nxTitle">–</div><div class="a" id="nxArtist"></div><div class="w" id="nxWarn"></div></div>
         <button id="btnNext2">この曲へ ⏭</button>
       </div>
     </div>
@@ -455,7 +465,8 @@ async function playMood(id, manual){
     userPaused = false; updatePauseBtn(true);
     if(canFade){ await sleep(600); try{ await fadeTo(0, vol0, dev, 2500); }catch(e){} }
     playingMood = id; lastSwitchAt = Date.now(); pendingMood = null; nextPick = null;
-    $('#npMood').textContent = '♪ ' + MOODS[id].name + ' の選曲';
+    playingSrc = src.name || (sources[id] || '').trim();
+    renderNowGenre();
     status((manual ? '手動' : '自動') + 'で「' + MOODS[id].name + '」に切り替えました');
     switching = false;
     setTimeout(pollPlayer, 1500);
@@ -509,6 +520,7 @@ async function pollPlayer(){
       $('#npImg').src = img ? img.url : '';
     }
     const id = it ? it.id || it.uri : null;
+    renderNowGenre();
     if(id !== lastItemId || Date.now() - queueAt > 20000){ lastItemId = id; loadQueue(); }
     updateNextWarn();
     maybeSwitch(false);
@@ -528,7 +540,19 @@ async function loadQueue(){
   }
   renderNext();
 }
-let queueNext = null, queueErr = null;
+let queueNext = null, queueErr = null, playingSrc = '';
+function renderNowGenre(){
+  const chip = $('#npMood'), sr = $('#npSrc');
+  if(playingMood){
+    const M = MOODS[playingMood];
+    chip.textContent = M.name; chip.style.color = M.color; chip.style.borderColor = M.color;
+    const raw = playingSrc || '';
+    sr.textContent = raw.startsWith('spotify:') ? 'のリストから' : (raw ? '「' + raw + '」から' : 'のリストから');
+  }else{
+    chip.textContent = playerState && playerState.item ? 'ムード外' : '—'; chip.style.color = ''; chip.style.borderColor = '';
+    sr.textContent = playerState && playerState.item ? 'Spotifyで直接再生中' : '';
+  }
+}
 function showTrack(t){
   $('#nxTitle').textContent = t ? t.name : '–';
   $('#nxArtist').textContent = t ? (t.artists || (t.show ? [t.show] : [])).map(a => a.name).join(', ') : '';
