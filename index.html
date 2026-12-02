@@ -47,6 +47,12 @@ button:disabled{opacity:.4}
 .np .t{font-weight:700;font-size:15px}
 .np .a{font-size:12px;color:var(--mute);margin-top:2px}
 .np .m{font-size:11px;color:var(--accent);margin-top:4px;letter-spacing:.08em}
+.prog{margin-top:12px}
+.prog .hit{padding:8px 0;cursor:pointer;touch-action:none}
+.prog .hit:hover .track{height:7px}
+.prog .track{height:5px;transition:height .15s;background:#3a2a20;border-radius:3px;overflow:hidden}
+.prog .track i{display:block;height:100%;width:0;background:var(--text);border-radius:3px}
+.prog .time{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:5px;font-variant-numeric:tabular-nums}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -108,6 +114,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
         <img id="npImg" alt="">
         <div><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div><div class="m" id="npMood"></div></div>
       </div>
+      <div class="prog"><div class="hit" id="pgHit"><div class="track"><i id="pgBar"></i></div></div><div class="time"><span id="pgNow">0:00</span><span id="pgDur">0:00</span></div></div>
     </div>
   </section>
 </main>
@@ -423,6 +430,7 @@ async function pollPlayer(){
   if(!tok) return;
   try{
     playerState = await api('GET', '/me/player');
+    stateAt = Date.now();
     if(playerState && !switching) updatePauseBtn(playerState.is_playing);
     const it = playerState && playerState.item;
     if(it){
@@ -435,6 +443,39 @@ async function pollPlayer(){
   }catch(e){ /* 通信の一時エラーは無視 */ }
 }
 setInterval(pollPlayer, 4000);
+
+/* 再生位置のバー（4秒ごとの取得の間は、手元で時間を進めて滑らかに表示） */
+let stateAt = 0;
+const fmt = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function drawProgress(){
+  const st = playerState, it = st && st.item;
+  if(it){
+    const dur = it.duration_ms;
+    const pos = Math.min(dur, st.progress_ms + (st.is_playing ? Date.now() - stateAt : 0));
+    $('#pgBar').style.width = (pos / dur * 100) + '%';
+    $('#pgNow').textContent = fmt(pos);
+    $('#pgDur').textContent = fmt(dur);
+  }else{
+    $('#pgBar').style.width = '0'; $('#pgNow').textContent = '0:00'; $('#pgDur').textContent = '0:00';
+  }
+  requestAnimationFrame(drawProgress);
+
+}
+requestAnimationFrame(drawProgress);
+
+/* バーを押した位置へ移動 */
+$('#pgHit').addEventListener('pointerup', async e => {
+  const it = playerState && playerState.item;
+  if(!it || !tok) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const pos = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * it.duration_ms);
+  const d = selectedDevice();
+  try{
+    await api('PUT', `/me/player/seek?position_ms=${pos}` + (d ? '&device_id=' + d : ''));
+    playerState.progress_ms = pos; stateAt = Date.now();   // すぐ表示に反映
+    setTimeout(pollPlayer, 1000);
+  }catch(e){ toast('移動できません: ' + e.message); }
+});
 
 function maybeSwitch(force){
   if(!autoOn || !pendingMood || !tok || userPaused || switching) return;
