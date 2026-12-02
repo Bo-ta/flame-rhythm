@@ -84,6 +84,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button class="primary" id="btnCam">カメラ開始</button>
       <button id="btnAuto">自動選曲 OFF</button>
       <button id="btnPlayNow">このムードで今すぐ再生</button>
+      <button id="btnPause">一時停止</button>
       <button id="btnNext">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
     </div>
@@ -140,6 +141,9 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <div class="field"><span>1つのムードの最低再生時間 <b id="vMinPlay"></b></span><input type="range" id="minPlay" min="0" max="600" step="30"></div>
     <div class="field"><span>切り替えのタイミング</span>
       <select id="switchMode"><option value="end">今の曲が終わってから</option><option value="now">すぐに切り替える</option></select></div>
+    <div class="field"><span>切り替え時のフェード</span>
+      <select id="fade"><option value="1">ON（音量を下げて→上げる）</option><option value="0">OFF</option></select></div>
+    <p class="note">フェードは、再生先が音量操作に対応している場合（Mac/PCの「このブラウザで再生」など）だけ効きます。iPhone/iPadのSpotifyアプリは外部からの音量操作を受け付けないため、その場合はフェードなしで切り替わります。</p>
 
     <h3>5. 炎の検出</h3>
     <div class="field"><span>炎と判定する明るさ <b id="vSens"></b></span><input type="range" id="sens" min="120" max="240" step="5"></div>
@@ -181,7 +185,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 const saveSettings = () => LS.set('settings', settings);
 const saveSources = () => LS.set('sources', sources);
@@ -201,6 +205,8 @@ $('#switchMode').value = settings.switchMode;
 $('#switchMode').onchange = e => { settings.switchMode = e.target.value; saveSettings(); };
 $('#showMask').value = settings.showMask ? '1' : '0';
 $('#showMask').onchange = e => { settings.showMask = e.target.value === '1'; saveSettings(); };
+$('#fade').value = settings.fade ? '1' : '0';
+$('#fade').onchange = e => { settings.fade = e.target.value === '1'; saveSettings(); };
 $('#sim').value = settings.sim ? '1' : '0';
 $('#sim').onchange = e => { settings.sim = e.target.value === '1'; saveSettings(); };
 
@@ -343,7 +349,10 @@ function parseUri(src){
 }
 
 /* ========== 再生制御 ========== */
-let playingMood = null, lastSwitchAt = 0, pendingMood = null, autoOn = false, playerState = null;
+let playingMood = null, lastSwitchAt = 0, pendingMood = null, autoOn = false, playerState = null, userPaused = false, switching = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function setVolume(v, dev){ return api('PUT', `/me/player/volume?volume_percent=${Math.round(v)}` + (dev ? '&device_id=' + dev : '')); }
+async function fadeTo(from, to, dev, ms){ const steps = 6; for(let i = 1; i <= steps; i++){ await setVolume(from + (to - from) * i / steps, dev); await sleep(ms / steps); } }
 
 async function playMood(id, manual){
   if(!id || id === 'none') return;
@@ -361,20 +370,44 @@ async function playMood(id, manual){
     }
     const dev = selectedDevice();
     const body = { context_uri:uri };
+    const pd = playerState && playerState.device;
+    const canFade = settings.fade && playerState && playerState.is_playing && pd && pd.supports_volume && pd.volume_percent > 0;
+    const vol0 = canFade ? pd.volume_percent : 0;
+    switching = true;
+    if(canFade){ try{ await fadeTo(vol0, 0, dev, 2500); }catch(e){} }
     if(uri.includes(':playlist:') && total > 1) body.offset = { position: Math.floor(Math.random() * total) };
     await api('PUT', '/me/player/play' + (dev ? '?device_id=' + dev : ''), body);
     api('PUT', '/me/player/shuffle?state=true' + (dev ? '&device_id=' + dev : '')).catch(() => {});
+    userPaused = false; updatePauseBtn(true);
+    if(canFade){ await sleep(600); try{ await fadeTo(0, vol0, dev, 2500); }catch(e){} }
     playingMood = id; lastSwitchAt = Date.now(); pendingMood = null;
     $('#npMood').textContent = '♪ ' + MOODS[id].name + ' の選曲';
     status((manual ? '手動' : '自動') + 'で「' + MOODS[id].name + '」に切り替えました');
+    switching = false;
     setTimeout(pollPlayer, 1500);
   }catch(e){
+    switching = false;
     if(e.status === 404) toast('再生先の端末がありません。Spotifyアプリを開くか、設定の「再生先」を選んでください');
     else if(e.status === 403) toast('再生できません（Spotify Premium が必要です）');
     else toast('再生エラー: ' + e.message);
   }
 }
 $('#btnPlayNow').onclick = () => playMood(stableMood !== 'none' ? stableMood : candidate, true);
+function updatePauseBtn(playing){ $('#btnPause').textContent = playing ? '一時停止' : '再生'; }
+$('#btnPause').onclick = async () => {
+  if(!tok){ toast('Spotify にログインしてください'); return; }
+  const d = selectedDevice(), q = d ? '?device_id=' + d : '';
+  try{
+    if(playerState && playerState.is_playing){
+      await api('PUT', '/me/player/pause' + q); userPaused = true; updatePauseBtn(false);
+      status('一時停止中（自動の切り替えも止まっています）');
+    }else{
+      await api('PUT', '/me/player/play' + q); userPaused = false; updatePauseBtn(true);
+      status('再生を再開しました');
+    }
+    setTimeout(pollPlayer, 800);
+  }catch(e){ toast('操作できません: ' + e.message); }
+};
 $('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
 $('#btnAuto').onclick = () => {
   autoOn = !autoOn;
@@ -390,6 +423,7 @@ async function pollPlayer(){
   if(!tok) return;
   try{
     playerState = await api('GET', '/me/player');
+    if(playerState && !switching) updatePauseBtn(playerState.is_playing);
     const it = playerState && playerState.item;
     if(it){
       $('#npTitle').textContent = it.name;
@@ -403,7 +437,7 @@ async function pollPlayer(){
 setInterval(pollPlayer, 4000);
 
 function maybeSwitch(force){
-  if(!autoOn || !pendingMood || !tok) return;
+  if(!autoOn || !pendingMood || !tok || userPaused || switching) return;
   const elapsed = Date.now() - lastSwitchAt;
   const firstTime = !playingMood;
   if(!firstTime && elapsed < settings.minPlay * 1000) return;
