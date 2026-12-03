@@ -24,6 +24,7 @@ h1{font-size:18px;letter-spacing:.18em;margin:0;font-weight:800}
 h1 small{display:block;font-size:11px;letter-spacing:.1em;color:var(--mute);font-weight:500;margin-top:2px}
 .pill{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .pill.ok{color:#86efac;border-color:#166534}
+.pill.warn{color:#fca5a5;border-color:#991b1b}
 main{display:grid;grid-template-columns:1fr;gap:14px;padding:14px;max-width:1200px;margin:0 auto}
 @media (min-width:900px){main{grid-template-columns:1.25fr 1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -312,7 +313,19 @@ async function handleRedirect(){
 }
 async function ensureToken(){
   if(!tok) throw new Error('Spotify に未ログインです');
-  if(Date.now() > tok.exp) await tokenRequest({ grant_type:'refresh_token', refresh_token:tok.refresh, client_id:LS.get('clientId','') });
+  if(Date.now() <= tok.exp) return;
+  if(!refreshing){   // 同時に何度も更新しない（Spotifyは更新のたびに鍵が変わるため）
+    refreshing = tokenRequest({ grant_type:'refresh_token', refresh_token:tok.refresh, client_id:LS.get('clientId','') })
+      .catch(e => { authLost('ログインの有効期限が切れました（' + e.message + '）'); throw e; })
+      .finally(() => { refreshing = null; });
+  }
+  await refreshing;
+}
+let refreshing = null;
+function authLost(msg){
+  tok = null; LS.del('tok'); updatePill();
+  status('⚠ ' + msg + '。設定の「Spotify にログイン」からもう一度ログインしてください');
+  toast('Spotify に再ログインが必要です');
 }
 async function api(method, path, body, retried){
   await ensureToken();
@@ -321,6 +334,7 @@ async function api(method, path, body, retried){
     body: body ? JSON.stringify(body) : undefined
   });
   if(res.status === 401 && !retried){ tok.exp = 0; return api(method, path, body, true); }
+  if(res.status === 401){ authLost('Spotify の認証が通りませんでした'); }
   if(res.status === 204 || res.status === 202) return null;
   const text = await res.text(); let j = null; try{ j = text ? JSON.parse(text) : null; }catch(e){}
   if(!res.ok){
@@ -330,7 +344,7 @@ async function api(method, path, body, retried){
   return j;
 }
 function logout(){ tok = null; LS.del('tok'); updatePill(); toast('ログアウトしました'); }
-function updatePill(){ const p = $('#spPill'); if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
+function updatePill(){ const p = $('#spPill'); p.classList.remove('warn'); if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
 $('#btnLogin').onclick = login;
 $('#btnLogout').onclick = logout;
 
@@ -511,6 +525,7 @@ $('#btnAuto').onclick = () => {
   updateNextWarn();
 };
 
+let pollFail = 0;
 async function pollPlayer(){
   if(!tok) return;
   try{
@@ -529,7 +544,15 @@ async function pollPlayer(){
     if(id !== lastItemId || Date.now() - queueAt > 20000){ lastItemId = id; loadQueue(); }
     updateNextWarn();
     maybeSwitch(false);
-  }catch(e){ /* 通信の一時エラーは無視 */ }
+    if(pollFail){ pollFail = 0; updatePill(); }
+  }catch(e){
+    if(!tok) return;
+    pollFail++;
+    if(pollFail >= 2){   // 2回続けて失敗したら画面に出す
+      const p = $('#spPill'); p.textContent = 'Spotify 応答なし'; p.classList.remove('ok'); p.classList.add('warn');
+      status('⚠ Spotify から再生情報を取得できません：' + e.message);
+    }
+  }
 }
 
 /* 次の曲（Spotifyの再生キューの先頭） */
