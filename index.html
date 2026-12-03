@@ -72,6 +72,9 @@ button:disabled{opacity:.4}
 .upnext .a{font-size:13px;color:var(--mute);margin-top:4px}
 .upnext .w{font-size:12px;margin-top:6px;color:var(--crackle);margin-top:3px}
 .upnext button{padding:12px 14px;font-size:14px;flex:none}
+.wake{display:none;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
+.wake.show{display:flex}
+.wakebtn{display:inline-block;background:#1db954;color:#06210f;font-weight:800;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:14px}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -114,6 +117,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnRoiReset">範囲リセット</button>
     </div>
     <div class="status" id="status"></div>
+    <div class="wake" id="wakeBox"><a class="wakebtn" href="spotify:" id="wakeLink">Spotifyアプリを開いて起こす</a><span>開いたらこの画面に戻ってください。自動で再開します</span></div>
     <div class="card sub nowcard">
       <div class="lb">今の曲</div>
       <div class="np">
@@ -174,6 +178,10 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <div class="field"><span>検索で除外する言葉</span><input type="text" id="exclude"></div>
     <p class="note">キーワード検索のとき、プレイリストの名前か説明にこれらの言葉（カンマ区切り）が入っていれば選びません。焚き火の音や環境音のプレイリストを避けるためのものです。ただし、名前にも説明にも書かれていない環境音のプレイリストまでは見分けられません（他の人のプレイリストの中身は、今のSpotifyの制限で読めないため）。</p>
 
+    <h3>一時停止の方式</h3>
+    <div class="field"><span>一時停止</span><select id="pauseMode"><option value="silent">無音の曲で待機（長く止めてもつながる）</option><option value="normal">ふつうの一時停止</option></select></div>
+    <div class="field"><span>無音の曲（任意）</span><input type="text" id="silence" placeholder="空欄なら自動で探します（Spotifyの曲のURL）"></div>
+    <p class="note">iPhone/iPadは、音が止まったSpotifyアプリを20秒ほどで眠らせてしまい、アプリから再開できなくなります。「無音の曲で待機」では、一時停止の間も無音の曲を流し続けてSpotifyアプリを起こしたままにし、再開時に止めた曲の止めた位置へ戻します。</p>
     <h3>4. 切替のルール</h3>
     <div class="field"><span>ムード確定までの時間 <b id="vHold"></b></span><input type="range" id="hold" min="5" max="90" step="5"></div>
     <div class="field"><span>1つのムードの最低再生時間 <b id="vMinPlay"></b></span><input type="range" id="minPlay" min="0" max="600" step="30"></div>
@@ -223,7 +231,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'' }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -247,6 +255,10 @@ $('#showMask').value = settings.showMask ? '1' : '0';
 $('#showMask').onchange = e => { settings.showMask = e.target.value === '1'; saveSettings(); };
 $('#exclude').value = settings.exclude ?? DEFAULT_EXCLUDE;
 $('#exclude').addEventListener('change', e => { settings.exclude = e.target.value; saveSettings(); });
+$('#pauseMode').value = settings.pauseMode;
+$('#pauseMode').onchange = e => { settings.pauseMode = e.target.value; saveSettings(); };
+$('#silence').value = settings.silence || '';
+$('#silence').addEventListener('change', e => { settings.silence = e.target.value.trim(); silenceUri = null; saveSettings(); });
 $('#fade').value = settings.fade ? '1' : '0';
 $('#fade').onchange = e => { settings.fade = e.target.value === '1'; saveSettings(); };
 $('#sim').value = settings.sim ? '1' : '0';
@@ -489,6 +501,8 @@ async function playMood(id, manual){
     api('PUT', '/me/player/shuffle?state=true' + (dev ? '&device_id=' + dev : '')).catch(() => {});
     userPaused = false; updatePauseBtn(true);
     if(canFade){ await sleep(600); try{ await fadeTo(0, vol0, dev, 2500); }catch(e){} }
+    if(softPause){ api('PUT', `/me/player/repeat?state=${softPause.repeat}` + devQ('&')).catch(() => {}); softPause = null; }
+    showWake(false);
     playingMood = id; lastSwitchAt = Date.now(); pendingMood = null; nextPick = null;
     playingSrc = src.name || (sources[id] || '').trim();
     renderNowGenre();
@@ -504,7 +518,56 @@ async function playMood(id, manual){
 }
 $('#btnPlayNow').onclick = () => playMood(stableMood !== 'none' ? stableMood : candidate, true);
 function updatePauseBtn(playing){ $('#btnPause').textContent = playing ? '一時停止' : '再生'; }
-let lastDeviceId = null;
+let lastDeviceId = null, softPause = null, silenceUri = null, wakePending = false;
+const devQ = (pre) => { const d = selectedDevice() || lastDeviceId; return d ? pre + 'device_id=' + d : ''; };
+
+/* 無音の曲を決める（設定のURL → 無ければ検索） */
+async function findSilence(){
+  const m = (settings.silence || '').match(/track[:\/]([A-Za-z0-9]+)/);
+  if(m) return 'spotify:track:' + m[1];
+  if(silenceUri) return silenceUri;
+  for(const q of ['silence', '無音']){
+    const r = await api('GET', `/search?q=${encodeURIComponent(q)}&type=track&limit=10`);
+    const t = ((r && r.tracks && r.tracks.items) || []).filter(Boolean)
+      .filter(t => /silen|無音/i.test(t.name) && t.duration_ms >= 120000)
+      .sort((a, b) => b.duration_ms - a.duration_ms)[0];
+    if(t){ silenceUri = t.uri; return t.uri; }
+  }
+  return null;
+}
+async function doPause(){
+  const st = playerState;
+  if(settings.pauseMode === 'silent' && st && st.item){
+    const sil = await findSilence();
+    if(sil){
+      softPause = { context: st.context && st.context.uri, track: st.item.uri, pos: st.progress_ms, repeat: st.repeat_state || 'off', name: st.item.name };
+      await api('PUT', '/me/player/play' + devQ('?'), { uris:[sil] });
+      api('PUT', '/me/player/repeat?state=track' + devQ('&')).catch(() => {});
+      return;
+    }
+    toast('無音の曲が見つからないため、ふつうの一時停止にします');
+  }
+  try{ await api('PUT', '/me/player/pause' + devQ('?')); }catch(e){ if(e.status !== 403) throw e; }   // 403＝すでに止まっている
+}
+async function doResume(){
+  if(softPause){
+    const sp = softPause;
+    const body = sp.context ? { context_uri: sp.context, offset:{ uri: sp.track }, position_ms: sp.pos } : { uris:[sp.track], position_ms: sp.pos };
+    try{ await api('PUT', '/me/player/play' + devQ('?'), body); }
+    catch(e){ if(sp.context && e.status === 400) await api('PUT', '/me/player/play' + devQ('?'), { uris:[sp.track], position_ms: sp.pos }); else throw e; }
+    api('PUT', `/me/player/repeat?state=${sp.repeat}` + devQ('&')).catch(() => {});
+    softPause = null;
+    return;
+  }
+  try{ await api('PUT', '/me/player/play' + devQ('?')); }
+  catch(e){
+    if(e.status === 403) return;   // すでに再生中
+    if(e.status === 404 && lastDeviceId){ await api('PUT', '/me/player', { device_ids:[lastDeviceId], play:true }); return; }
+    throw e;
+  }
+}
+function showWake(on){ wakePending = on; $('#wakeBox').classList.toggle('show', on); }
+$('#wakeLink').addEventListener('click', () => { wakePending = true; });
 $('#btnPause').onclick = async () => {
   if(!tok){ toast('Spotify にログインしてください'); return; }
   const btn = $('#btnPause'); btn.disabled = true;
@@ -512,33 +575,38 @@ $('#btnPause').onclick = async () => {
     // 押した瞬間の状態をSpotifyに確かめてから操作する（表示が古いと逆の操作になるため）
     try{ playerState = await api('GET', '/me/player'); stateAt = Date.now(); }catch(e){}
     if(playerState && playerState.device && playerState.device.id) lastDeviceId = playerState.device.id;
-    const playing = !!(playerState && playerState.is_playing);
-    const d = selectedDevice() || lastDeviceId, q = d ? '?device_id=' + d : '';
-    if(playing){
-      try{ await api('PUT', '/me/player/pause' + q); }catch(e){ if(e.status !== 403) throw e; }   // 403＝すでに止まっている
+    const paused = softPause || !(playerState && playerState.is_playing);
+    if(!paused){
+      await doPause();
       userPaused = true; updatePauseBtn(false);
-      status('一時停止中（自動の切り替えも止まっています）');
+      status(softPause ? '一時停止中（無音の曲でSpotifyを起こしたまま待機しています。自動の切り替えも止まっています）' : '一時停止中（自動の切り替えも止まっています）');
     }else{
-      try{
-        await api('PUT', '/me/player/play' + q);
-      }catch(e){
-        if(e.status === 403){ /* すでに再生中 */ }
-        else if(e.status === 404 && lastDeviceId){
-          // 端末が「待機中」になっている場合は、再生先を指定し直して起こす
-          await api('PUT', '/me/player', { device_ids:[lastDeviceId], play:true });
-        }else throw e;
-      }
-      userPaused = false; updatePauseBtn(true);
+      await doResume();
+      userPaused = false; updatePauseBtn(true); showWake(false);
       status('再生を再開しました');
     }
     setTimeout(pollPlayer, 800);
   }catch(e){
     if(e.status === 404){
       toast('再生先が眠っています');
-      status('⚠ 一時停止している間に、iPhone/iPadがSpotifyアプリを眠らせたようです。Spotifyアプリを開いて再生ボタンを押すと、またここから操作できます');
+      status('⚠ iPhone/iPadがSpotifyアプリを眠らせたようです。下のボタンでSpotifyアプリを開いて起こしてください');
+      showWake(true);
     }else toast('操作できません: ' + e.message);
   }finally{ btn.disabled = false; }
 };
+/* Spotifyアプリから戻ってきたら、自動で再開 */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible' || !wakePending) return;
+  setTimeout(async () => {
+    try{
+      await loadDevices();
+      await doResume();
+      userPaused = false; updatePauseBtn(true); showWake(false);
+      status('Spotifyが起きたので再開しました');
+      setTimeout(pollPlayer, 800);
+    }catch(e){ status('⚠ まだ再開できません。Spotifyアプリで再生ボタンを押してから戻ってください'); }
+  }, 1500);
+});
 $('#btnNext2').onclick = () => switchPlanned() ? playMood(pendingMood, true) : $('#btnNext').click();
 $('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
 $('#btnAuto').onclick = () => {
@@ -558,7 +626,7 @@ async function pollPlayer(){
   try{
     playerState = await api('GET', '/me/player');
     stateAt = Date.now();
-    if(playerState && !switching) updatePauseBtn(playerState.is_playing);
+    if(playerState && !switching) updatePauseBtn(softPause ? false : playerState.is_playing);
     if(playerState && playerState.device && playerState.device.id) lastDeviceId = playerState.device.id;
     const it = playerState && playerState.item;
     if(it){
@@ -599,6 +667,11 @@ async function loadQueue(){
 let queueNext = null, queueErr = null, playingSrc = '';
 function renderNowGenre(){
   const chip = $('#npMood'), sr = $('#npSrc');
+  if(softPause){
+    chip.textContent = '一時停止中'; chip.style.color = ''; chip.style.borderColor = '';
+    sr.textContent = '「' + softPause.name + '」の続きから再開します';
+    return;
+  }
   if(playingMood){
     const M = MOODS[playingMood];
     chip.textContent = M.name; chip.style.color = M.color; chip.style.borderColor = M.color;
@@ -728,7 +801,13 @@ window.addEventListener('resize', fitCam);
 $('#btnCam').onclick = () => stream ? stopCamera() : startCamera();
 
 async function requestWake(){ try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && stream) requestWake(); });
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible' || !stream) return;
+  requestWake();
+  const t = stream.getVideoTracks()[0];
+  if(!t || t.readyState === 'ended'){ stopCamera(); startCamera(); }   // 別のアプリから戻ったとき、カメラが切れていたら再開
+  else video.play().catch(() => {});
+});
 
 /* 解析範囲のドラッグ指定 */
 let drag = null;
