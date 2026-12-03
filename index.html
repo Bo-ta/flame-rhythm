@@ -179,7 +179,8 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <p class="note">端末に入っている曲のファイル（mp3・m4a など）をアプリの中に取り込み、ムードごとに分けて流します。取り込んだ曲はこの端末の中だけに保存され、ネットがなくても再生できます。<br>
     iPhone/iPadでは「ファイル」アプリに入っている曲から選びます。「ミュージック」アプリの中の曲は選べないので、iTunesで購入した曲はMacからAirDropやiCloud Driveで「ファイル」に入れておいてください（Apple Musicからダウンロードした曲は使えません）。ファイル名が「アーティスト - 曲名」の形なら、アーティストと曲名に分けて表示します。</p>
     <div class="field"><span>取り込み先のムード</span><select id="impMood"></select></div>
-    <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnLibClear">全部消す</button></div>
+    <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnAutoSort">全曲を自動で振り分け直す</button><button id="btnLibClear">全部消す</button></div>
+    <p class="note">「自動で判定」は、曲のテンポ・音の強さ・リズムの細かさを解析して、炎のマップと同じ考え方でムードを決めます（静かでゆっくり→熾火、静かで刻みが速い→パチパチ、厚みがあってゆったり→安定燃焼、強くて速い→燃え盛り）。雰囲気までは分からないので、違うと思った曲は一覧で直してください。1曲あたり数秒かかります。</p>
     <div class="libsum" id="libSum"></div>
     <div id="libList"></div>
     <p class="note" id="libUsage"></p>
@@ -911,14 +912,15 @@ const Lib = {
 function moodOptions(sel){
   return MOOD_IDS.map(id => `<option value="${id}"${id === sel ? ' selected' : ''}>${MOODS[id].name}</option>`).join('') + `<option value="none"${!MOOD_IDS.includes(sel) ? ' selected' : ''}>未分類</option>`;
 }
-$('#impMood').innerHTML = moodOptions(LS.get('impMood', 'ember'));
+$('#impMood').innerHTML = '<option value="auto">自動で判定（おすすめ）</option>' + moodOptions('');
+$('#impMood').value = LS.get('impMood', 'auto');
 $('#impMood').addEventListener('change', e => LS.set('impMood', e.target.value));
 function renderLib(){
   const cnt = id => Lib.tracks.filter(t => t.mood === id).length;
   $('#libSum').innerHTML = MOOD_IDS.map(id => `<span style="color:${MOODS[id].color}">${MOODS[id].name} ${cnt(id)}曲</span>`).join('') +
     `<span style="color:var(--mute)">未分類 ${Lib.tracks.filter(t => !MOOD_IDS.includes(t.mood)).length}曲</span>`;
   $('#libList').innerHTML = Lib.tracks.map(t => `<div class="lrow" data-id="${t.id}">
-      <div class="lt"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${fmt(t.duration || 0)}</span></div>
+      <div class="lt"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${fmt(t.duration || 0)}${t.feat ? ` · ${(t.feat.clarity ?? 1) >= 0.5 ? t.feat.bpm + 'BPM' : '拍ゆるやか'}・強さ${Math.round(Analyzer.axes(t.feat).size * 100)}%・ゆらぎ${Math.round(Analyzer.axes(t.feat).flick * 100)}%` : ''}${t.autoMood ? ' · 自動判定' : ''}</span></div>
       <select data-mood>${moodOptions(t.mood)}</select><button data-play>試聴</button><button data-del>削除</button></div>`).join('')
     || '<p class="note">まだ曲がありません。「曲を取り込む」から追加してください。</p>';
   if(navigator.storage && navigator.storage.estimate){
@@ -937,7 +939,7 @@ function probeDuration(blob){
   });
 }
 async function importFiles(files){
-  const mood = $('#impMood').value;
+  const mood = $('#impMood').value, added = [];
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   let n = 0, i = 0;
   for(const f of files){
@@ -949,14 +951,18 @@ async function importFiles(files){
       const base = f.name.replace(/\.[^.]+$/, ''), parts = base.split(/\s+-\s+/);
       const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const meta = { id, title: parts.length > 1 ? parts.slice(1).join(' - ') : base, artist: parts.length > 1 ? parts[0] : '',
-        mood, duration: await probeDuration(blob), size: f.size, type: blob.type, added: Date.now() };
+        mood: mood === 'auto' ? 'none' : mood, autoMood: false, duration: await probeDuration(blob), size: f.size, type: blob.type, added: Date.now() };
       await DB.put('blobs', { id, blob });
       await DB.put('meta', meta);
-      n++;
+      added.push(meta); n++;
     }catch(e){ toast('「' + f.name + '」を取り込めませんでした：' + e.message); }
   }
   await Lib.load();
-  status(`${n}曲を取り込みました`);
+  if(mood === 'auto' && added.length){
+    const fail = await autoSort(added.map(a => Lib.tracks.find(t => t.id === a.id)).filter(Boolean), '曲を解析してムードを判定中');
+    await Lib.load();
+    status(`${n}曲を取り込み、ムードを自動で判定しました` + (fail ? `（${fail}曲は判定できず「未分類」です）` : ''));
+  }else status(`${n}曲を取り込みました`);
   if(useLocal() && autoOn && !playingMood && stableMood && stableMood !== 'none') pendingMood = stableMood;
 }
 $('#impFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if(fs.length) importFiles(fs); });
@@ -970,7 +976,7 @@ let confirmClear = false;
 $('#libList').addEventListener('change', async e => {
   if(!e.target.matches('select[data-mood]')) return;
   const id = e.target.closest('.lrow').dataset.id, t = Lib.tracks.find(x => x.id === id);
-  t.mood = e.target.value; await DB.put('meta', t); renderLib();
+  t.mood = e.target.value; t.autoMood = false; await DB.put('meta', t); renderLib();
   if(nextPick && nextPick.track && nextPick.track.id === id) nextPick = null;
 });
 $('#libList').addEventListener('click', async e => {
@@ -990,6 +996,151 @@ $('#libList').addEventListener('click', async e => {
     }catch(err){ toast('再生できません：' + err.message); }
   }
 });
+
+/* ========== 曲の解析と、ムードの自動振り分け ========== */
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function fft(re, im){   // 基数2の高速フーリエ変換（その場で計算）
+  const n = re.length;
+  for(let i = 1, j = 0; i < n; i++){ let bit = n >> 1; for(; j & bit; bit >>= 1) j ^= bit; j ^= bit; if(i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for(let len = 2; len <= n; len <<= 1){
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for(let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for(let j = 0; j < len / 2; j++){
+        const a = i + j, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+const Analyzer = {
+  async decode(blob){
+    const buf = await blob.arrayBuffer();
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new OAC(1, 22050, 22050);   // 解析用に 22.05kHz に落として読み込む（メモリ節約）
+    return await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if(p && p.then) p.then(res, rej); });
+  },
+  async analyze(blob){
+    const ab = await this.decode(blob);
+    const sr = ab.sampleRate, chs = ab.numberOfChannels, total = ab.length;
+    const segLen = Math.min(total, sr * 60), start = Math.max(0, Math.floor((total - segLen) / 2));   // 曲の中盤60秒を見る
+    const x = new Float32Array(segLen);
+    for(let c = 0; c < chs; c++){ const d = ab.getChannelData(c); for(let i = 0; i < segLen; i++) x[i] += d[start + i] / chs; }
+    // 全体の強さ（音量）と明るさ（高い音の多さ）
+    let sumSq = 0, sumDq = 0;
+    for(let i = 1; i < segLen; i++){ const v = x[i], dv = v - x[i - 1]; sumSq += v * v; sumDq += dv * dv; }
+    const db = 10 * Math.log10(sumSq / segLen + 1e-12);
+    const bright = Math.sqrt(sumDq / Math.max(sumSq, 1e-12));
+    // 音の立ち上がり：周波数ごとの強さの増え方（スペクトルフラックス）を約86回/秒で並べる
+    const N = 1024, hop = Math.round(sr / 86), fps = sr / hop;
+    const nF = Math.max(0, Math.floor((segLen - N) / hop));
+    let peakAbs = 1e-9; for(let i = 0; i < segLen; i++){ const a = Math.abs(x[i]); if(a > peakAbs) peakAbs = a; }
+    const hann = new Float64Array(N); for(let i = 0; i < N; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+    const re = new Float64Array(N), im = new Float64Array(N), H = N / 2 + 1;
+    let prevL = null, curL = new Float64Array(H);
+    const raw = new Float32Array(nF);
+    for(let f = 0; f < nF; f++){
+      const o = f * hop;
+      for(let i = 0; i < N; i++){ re[i] = x[o + i] * hann[i]; im[i] = 0; }
+      fft(re, im);
+      let flux = 0;
+      for(let k = 0; k < H; k++){
+        const L = Math.log1p(10 * Math.hypot(re[k], im[k]) / peakAbs);
+        if(prevL){ const d = L - prevL[k]; if(d > 0) flux += d; }
+        curL[k] = L;
+      }
+      raw[f] = prevL ? flux : 0;
+      const t = prevL || new Float64Array(H); prevL = curL; curL = t;
+      if(f % 600 === 599) await sleep(0);   // 画面が固まらないように時々休む
+    }
+    // なめらかにして、0.5秒の移動平均を引き、ばらつきで割る
+    const env = new Float32Array(nF);
+    for(let f = 1; f < nF - 1; f++) env[f] = 0.25 * raw[f - 1] + 0.5 * raw[f] + 0.25 * raw[f + 1];
+    const k2 = Math.max(1, Math.round(fps * 0.25)), o2 = new Float32Array(nF);
+    let acc = 0; const pre = new Float64Array(nF + 1);
+    for(let f = 0; f < nF; f++){ pre[f + 1] = pre[f] + env[f]; }
+    let s1 = 0, s2q = 0;
+    for(let f = 0; f < nF; f++){ const a0 = Math.max(0, f - k2), a1 = Math.min(nF, f + k2 + 1); const mv = (pre[a1] - pre[a0]) / (a1 - a0); o2[f] = Math.max(0, env[f] - mv); s1 += o2[f]; s2q += o2[f] * o2[f]; }
+    const mean1 = s1 / Math.max(1, nF), sd = Math.sqrt(Math.max(0, s2q / Math.max(1, nF) - mean1 * mean1)) || 1;
+    for(let f = 0; f < nF; f++) o2[f] /= sd;
+    // テンポ：自己相関（倍・半分の間隔も合わせて評価し、115BPM付近を少し優先）
+    const maxLag = Math.min(nF - 2, Math.ceil(fps * 60 / 60 * 4) + 2);
+    const ac = new Float64Array(maxLag + 2);
+    for(let L = 1; L <= maxLag + 1; L++){ let s2 = 0; for(let i = L; i < nF; i++) s2 += o2[i] * o2[i - L]; ac[L] = s2 / Math.max(1, nF - L); }
+    const acAt = l => { if(l < 1 || l >= maxLag + 1) return 0; const i = Math.floor(l), fr = l - i; return ac[i] * (1 - fr) + ac[i + 1] * fr; };
+    let best = -Infinity, bpm = 0;
+    for(let b = 60; b <= 180; b += 0.5){
+      const lag = fps * 60 / b;
+      let s2 = acAt(lag) + 0.5 * acAt(lag * 2) + 0.25 * acAt(lag * 4) + 0.5 * acAt(lag / 2);
+      s2 *= Math.exp(-0.5 * Math.pow(Math.log2(b / 115) / 0.9, 2));
+      if(s2 > best){ best = s2; bpm = b; }
+    }
+    // 拍のはっきり度：その間隔でどれだけきれいに繰り返しているか（ざわざわした音は低くなる）
+    let ac0 = 0; for(let i = 0; i < nF; i++) ac0 += o2[i] * o2[i]; ac0 /= Math.max(1, nF);
+    const clarity = acAt(fps * 60 / bpm) / (ac0 || 1);
+    // 1秒あたりのはっきりした音の立ち上がりの数（リズムの細かさ）
+    const sorted = Array.from(o2).sort((p, q) => p - q), p99 = sorted[Math.floor(sorted.length * 0.99)] || 0;
+    const th = Math.max(2.0, p99 * 0.4), gap = Math.round(fps * 0.08);
+    let peaks = 0, last = -99;
+    for(let f = 1; f < nF - 1; f++) if(o2[f] > th && o2[f] >= o2[f - 1] && o2[f] >= o2[f + 1] && f - last >= gap){ peaks++; last = f; }
+    const onsetRate = peaks / Math.max(1, segLen / sr);
+    return { bpm: Math.round(bpm), db: +db.toFixed(1), bright: +bright.toFixed(3), onsetRate: +onsetRate.toFixed(2), clarity: +clarity.toFixed(3), v: 3 };
+  },
+  axes(f){   // 炎のマップと同じ2つの軸に変換
+    const energy = clamp01((f.db + 32) / 22);             // -32dB→0、-10dB→1
+    const brightN = clamp01((f.bright - 0.08) / 0.5);
+    const clarN = clamp01(((f.clarity ?? 0.7) - 0.2) / 0.5);  // 拍がはっきりしているほど「ゆらぎ」が強く出る
+    const tempoN = clamp01((f.bpm - 75) / 75) * clarN;    // 75BPM→0、150BPM→1
+    const rateN = clamp01((f.onsetRate * clarN - 1) / 5); // 1回/秒→0、6回/秒→1
+    return { size: 0.75 * energy + 0.25 * brightN, flick: 0.35 * tempoN + 0.65 * rateN };
+  },
+  thresholds(){   // 曲がそろっていれば、手持ちの曲の真ん中あたりを境目にする（全部が同じムードに偏らないように）
+    const fs = Lib.tracks.filter(t => t.feat).map(t => this.axes(t.feat));
+    if(fs.length < 8) return { s: 0.5, f: 0.5 };
+    const med = a => { const b = [...a].sort((p, q) => p - q); return b[Math.floor(b.length / 2)]; };
+    return { s: Math.min(0.65, Math.max(0.35, med(fs.map(v => v.size)))), f: Math.min(0.65, Math.max(0.35, med(fs.map(v => v.flick)))) };
+  },
+  moodOf(f, th){
+    const a = this.axes(f), big = a.size >= th.s, active = a.flick >= th.f;
+    return big ? (active ? 'roar' : 'steady') : (active ? 'crackle' : 'ember');
+  }
+};
+async function ensureFeat(t){
+  if(t.feat && t.feat.v === 3) return t.feat;
+  const rec = await DB.get('blobs', t.id);
+  if(!rec) throw new Error('曲のデータが見つかりません');
+  t.feat = await Analyzer.analyze(rec.blob);
+  await DB.put('meta', t);
+  return t.feat;
+}
+async function autoSort(list, label){
+  let i = 0, fail = 0;
+  for(const t of list){
+    i++; status(`${label}… ${i}/${list.length}：${t.title}`);
+    try{ await ensureFeat(t); }catch(e){ fail++; }
+    await sleep(0);
+  }
+  const th = Analyzer.thresholds();
+  for(const t of list){
+    if(!t.feat) continue;
+    t.mood = Analyzer.moodOf(t.feat, th); t.autoMood = true;
+    await DB.put('meta', t);
+  }
+  return fail;
+}
+$('#btnAutoSort').addEventListener('click', async () => {
+  if(!Lib.tracks.length){ toast('まだ曲がありません'); return; }
+  if(!confirmSort){ confirmSort = true; toast('もう一度押すと、全曲のムードを自動で振り分け直します（手で変えたムードも上書きします）'); setTimeout(() => confirmSort = false, 5000); return; }
+  confirmSort = false;
+  const btn = $('#btnAutoSort'); btn.disabled = true;
+  try{
+    const fail = await autoSort(Lib.tracks, '曲を解析中');
+    await Lib.load(); nextPick = null; if(Local.track) Local.refreshUpNext();
+    status(`全${Lib.tracks.length}曲を振り分け直しました` + (fail ? `（${fail}曲は解析できず、元のムードのままです）` : ''));
+  }finally{ btn.disabled = false; }
+});
+let confirmSort = false;
 
 /* ========== 端末の曲の再生（Web Audio で2台のプレーヤーをクロスフェード） ========== */
 const LOGO_URL = document.querySelector('.brand img').src;
