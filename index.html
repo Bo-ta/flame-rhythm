@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#120d0a">
 <meta name="apple-mobile-web-app-title" content="TAKIBIBA Radio">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAFoElEQVR42rVWeWwUZRT/3jcz3Xba3RZCW84F2yB3KQKFplABwUBsKKlyhAQ0HCZighgVYxCMBDViTIwxklhOOQQKbcolIEQxCIVwlB6wIIWW0pbSlnY7e8zuzPeef4zWsmyXasL7a+abN/Obd/x+7wERsWdp8lM9ELHzTwAA57z7ABAhAiGEJEn/9VG3AKxDADAM40Zl5b3qu263m4jsdnt/p3PY8BFqbKzlBgD/P4JDRYWXLlzweDySJCmKwhgzTdM0zZiYmJFpaXnz5ttsNkSMnLFQACIiorra2u1b8j2axxHvYMCFaXDgjDEk5JLMgXk0jYgtX/F2SmpqZAz+ZHI451VVt72ap0fPnigQhUCBRESMUCAhmqYZF2e3O+zffv3VnarbnHNC7BaA9fVH1fcmZ0ycmZvrbm3lksQBJFkOBoOBQIBLnHMOwBFRmCIpOXnzpu99Xm+ETg8TGpekw6s/mTJlakZWls/r9et+n8+XlJzcp0/fYNDwaJrEOTECAEaMMSguPMg5F0I8nQcAQIgJA/p5HjadXr/xlY9WtTQ2ylFRefPmOxwOxpiu+48fOVJy7pzd4UBEU4g4u738WmlO7hy7w9ENohEDAGEYAXd7Y6UrSolavHRZlM1m9Q8R2WzRc16bKyvK2TNn7A4HEQJjhmFWlJdlZk0KW+2QGiADaK9reOi6NfaNhd6mFk5/M1mWZUVRAEAIkZM7R41ViYiIIVFUlFJbU9PBnkgAFmvieic5J4zrnTa8rfb+xfwd1k/dqKy8WHLeUg7G2ADnwICucw6MEZckrb29e0UGMPy6Eh09a+OnQY+XEEt3FwjDAABgDCB8s0emMg/hmKnrp9dvRCEShww+/13+0JyXJUVhRENHjBg/YQJjzAqotqbGFh2NSIyBEKKrCj8OAMCIYnokDJo08cfchY2VrkGTM0fmza4+W9JSddfiFxFJknS4qMjv9wEAAOMAwaDhHDioI8NPr0HqtGxFjSndc2D80kVKrHoxf0eCcwBwLsuyrutFBwpKzv0RZ7cjIiIRY4qijBg1qiO4p8wDQgTOJVmJjrczxlr+rOKyHPB4As2Pyh/c/7m4+EFDg6qq8QkJut8vK7JHa09LH2N3OLoS8CeK7PNf21eYvXqlr6XV3+auu1o27eP3r+zc23qnWg8GGOeDhwy5ddN1v/aeLTpaCGQMZue9iohdjYfHAFCIqLhYvc194/DxjDdfJ8QXP1jpbW4p2bQ1vn9fCTgKBICsydnXKyrc7javR1v+1gpVVaGbWmQlcfzSRffOXby6a7/as8cv6z7Pn5ITl5wYnzJIGIYkSYioqmpa+phjxcWLlyx7LjVVmCZ0U64tIgY0j6LGtNXUao0Py/YVTl3z3oI9myU1JuD3a1p766NHra2tL82YsbPg4PbNP3i9Xi5JkTYH6mQoBBG13a/bkPx86U8H60vLK4qOEFHznWoiunThQsHevVcvX/L5fJb/b6dPffjuKiIyTdMwDCEEPWEs5B6FEKZ5YPk7v375jaHrtZdLdy1Y0lBWGeImTNMwDCIqLNi/Yd3af19HDPHscibfKjqaMmt62Z4CZ9rIXuPSGRESWU3c0e+macqyvHPb1vq6ul6JiaNGj86YmBmyCYQZmQ319Wd/P9PQM9YQJqQPO3nHVVN9lwEAgCTLndlk1Txv7rxDhQebHjaeOnH8ekV5hyCGEs1CbnzwYP3aNYqspKSmVt10nT5xMiMz03xhbFfbDef8puvG9JmzVqxctW/3rvq6uuEjR3UG4CE6kZiUtGnLtv5OZ1NzU0APZGVnl165nJDQI3wLco6Iaelj+vbr98VnGzStPXvKVEuvwndRh504dtSjaZa63XK5mpuawhawszU3N4U9h8jLbzdXRGtYhl30wgMgIlhyzBghsn+uI1hXayQ86/X9LzHUzEvfhVjYAAAAAElFTkSuQmCC">
 <title>TAKIBIBA Radio — 炎で選曲</title>
 <style>
@@ -75,6 +76,19 @@ button:disabled{opacity:.4}
 .wake{display:none;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
 .wake.show{display:flex}
 .wakebtn{display:inline-block;background:#1db954;color:#06210f;font-weight:800;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:14px}
+.srcbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.srcbar label{display:flex;align-items:center;gap:8px}
+.srcbar select{width:auto;padding:7px 10px;font-size:14px;font-weight:700}
+.srcbar #srcNote{color:var(--crackle)}
+.pill.local{color:#fcd34d;border-color:#92400e}
+.filebtn{display:inline-block;font-size:14px;font-weight:700;background:var(--accent);color:#1a0d05;padding:10px 14px;border-radius:10px;cursor:pointer}
+.libsum{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;margin:12px 0 6px}
+.lrow{display:grid;grid-template-columns:1fr 130px auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lrow .lt{min-width:0}
+.lrow .lt b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .lt span{font-size:12px;color:var(--mute)}
+.lrow button{padding:8px 10px;font-size:12px}
+@media (max-width:600px){.lrow{grid-template-columns:1fr auto auto}.lrow select{grid-column:1/-1}}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -100,6 +114,11 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
   <div class="brand"><img src="data:image/png;base64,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" alt="TAKIBIBA Radio ロゴ"><h1>TAKIBIBA Radio<small>炎のゆらぎに、ちょうどいい一曲を。</small></h1></div>
   <span id="spPill" class="pill">Spotify 未接続</span>
 </header>
+<div class="srcbar">
+  <label>音源 <select id="srcSel"><option value="spotify">Spotify</option><option value="local">ダウンロード曲</option></select></label>
+  <label>ネット <select id="netSel"><option value="on">あり</option><option value="off">なし（オフライン）</option></select></label>
+  <span id="srcNote"></span>
+</div>
 
 <main>
   <section class="card">
@@ -155,7 +174,18 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
 <details id="settings">
   <summary>設定（Spotify・選曲・検出）</summary>
   <div class="set">
-    <h3>1. SPOTIFY 接続</h3>
+    <div id="libSet">
+    <h3>ダウンロード曲</h3>
+    <p class="note">端末に入っている曲のファイル（mp3・m4a など）をアプリの中に取り込み、ムードごとに分けて流します。取り込んだ曲はこの端末の中だけに保存され、ネットがなくても再生できます。<br>
+    iPhone/iPadでは「ファイル」アプリに入っている曲から選びます。「ミュージック」アプリの中の曲は選べないので、iTunesで購入した曲はMacからAirDropやiCloud Driveで「ファイル」に入れておいてください（Apple Musicからダウンロードした曲は使えません）。ファイル名が「アーティスト - 曲名」の形なら、アーティストと曲名に分けて表示します。</p>
+    <div class="field"><span>取り込み先のムード</span><select id="impMood"></select></div>
+    <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnLibClear">全部消す</button></div>
+    <div class="libsum" id="libSum"></div>
+    <div id="libList"></div>
+    <p class="note" id="libUsage"></p>
+    </div>
+    <div id="spSet">
+    <h3>SPOTIFY 接続</h3>
     <div class="field"><span>Client ID</span><input type="text" id="clientId" placeholder="Spotify Developer Dashboard の Client ID"></div>
     <div class="field"><span>Redirect URI</span><div><code id="redirectUri"></code><div class="note">↑ これを Dashboard の Redirect URIs にそのまま登録してください。</div></div></div>
     <div class="row">
@@ -163,7 +193,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnLogout">ログアウト</button>
     </div>
 
-    <h3>2. 再生する端末</h3>
+    <h3>SPOTIFY 再生する端末</h3>
     <div class="field"><span>再生先</span><select id="deviceSel"><option value="">（自動：今アクティブな端末）</option></select></div>
     <div class="row">
       <button id="btnDevices">端末を再読み込み</button>
@@ -171,18 +201,19 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     </div>
     <p class="note">iPhone/iPadでは、Spotifyアプリで曲を再生したまま（一時停止しない）この画面に戻ると「再生先」に出てきます。一時停止したままだと、しばらくしてiPhone/iPadがSpotifyアプリを眠らせ、一覧から消えます。Bluetoothスピーカーはその端末に接続してください。</p>
 
-    <h3>3. ムードごとの曲</h3>
+    <h3>SPOTIFY ムードごとの曲</h3>
     <p class="note">プレイリストのURL（open.spotify.com/playlist/…）か、検索キーワードを入れます。キーワードの場合はプレイリスト検索の上位からランダムに選びます。</p>
     <div id="moodRows"></div>
     <div class="row"><button id="btnPlaylists">自分のプレイリストを読み込む</button></div>
     <div class="field"><span>検索で除外する言葉</span><input type="text" id="exclude"></div>
     <p class="note">キーワード検索のとき、プレイリストの名前か説明にこれらの言葉（カンマ区切り）が入っていれば選びません。焚き火の音や環境音のプレイリストを避けるためのものです。ただし、名前にも説明にも書かれていない環境音のプレイリストまでは見分けられません（他の人のプレイリストの中身は、今のSpotifyの制限で読めないため）。</p>
 
-    <h3>一時停止の方式</h3>
+    <h3>SPOTIFY 一時停止の方式</h3>
     <div class="field"><span>一時停止</span><select id="pauseMode"><option value="silent">無音の曲で待機（長く止めてもつながる）</option><option value="normal">ふつうの一時停止</option></select></div>
-    <div class="field"><span>無音の曲（任意）</span><input type="text" id="silence" placeholder="空欄なら自動で探します（Spotifyの曲のURL）"></div>
+    <div class="field"><span>無音の曲（任意）</span><input type="text" id="silence" placeholder="空欄なら標準の無音の曲を使います（Spotifyの曲のURL）"></div>
     <p class="note">iPhone/iPadは、音が止まったSpotifyアプリを20秒ほどで眠らせてしまい、アプリから再開できなくなります。「無音の曲で待機」では、一時停止の間も無音の曲を流し続けてSpotifyアプリを起こしたままにし、再開時に止めた曲の止めた位置へ戻します。</p>
-    <h3>4. 切替のルール</h3>
+    </div>
+    <h3>切替のルール</h3>
     <div class="field"><span>ムード確定までの時間 <b id="vHold"></b></span><input type="range" id="hold" min="5" max="90" step="5"></div>
     <div class="field"><span>1つのムードの最低再生時間 <b id="vMinPlay"></b></span><input type="range" id="minPlay" min="0" max="600" step="30"></div>
     <div class="field"><span>切り替えのタイミング</span>
@@ -191,14 +222,14 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <select id="fade"><option value="1">ON（音量を下げて→上げる）</option><option value="0">OFF</option></select></div>
     <p class="note">フェードは、再生先が音量操作に対応している場合（Mac/PCの「このブラウザで再生」など）だけ効きます。iPhone/iPadのSpotifyアプリは外部からの音量操作を受け付けないため、その場合はフェードなしで切り替わります。</p>
 
-    <h3>5. 炎の検出</h3>
+    <h3>炎の検出</h3>
     <div class="field"><span>炎と判定する明るさ <b id="vSens"></b></span><input type="range" id="sens" min="120" max="240" step="5"></div>
     <div class="field"><span>ゆらぎの上限値 <b id="vFlickMax"></b></span><input type="range" id="flickMax" min="0.2" max="2" step="0.05"></div>
     <div class="field"><span>判定範囲を色で表示</span><select id="showMask"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
     <div class="row"><button id="btnRefReset">大きさの基準をリセット</button></div>
     <p class="note">炎の大きさは「これまでで一番大きかった時」を基準に0〜100%で表します（基準は5分ほどで半分まで下がっていきます）。周りの照明やランタンまで炎と判定されるときは「明るさ」を上げるか、ドラッグで範囲を絞ってください。</p>
 
-    <h3>6. テスト用シミュレーター</h3>
+    <h3>テスト用シミュレーター</h3>
     <div class="field"><span>シミュレーター</span><select id="sim"><option value="0">OFF（カメラを使う）</option><option value="1">ON（スライダーで操作）</option></select></div>
     <div class="field"><span>大きさ</span><input type="range" id="simSize" min="0" max="1" step="0.01" value="0.3"></div>
     <div class="field"><span>ゆらぎ</span><input type="range" id="simFlick" min="0" max="1" step="0.01" value="0.3"></div>
@@ -231,7 +262,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'' }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on' }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -356,7 +387,9 @@ async function api(method, path, body, retried){
   return j;
 }
 function logout(){ tok = null; LS.del('tok'); updatePill(); toast('ログアウトしました'); }
-function updatePill(){ const p = $('#spPill'); p.classList.remove('warn'); if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
+function updatePill(){ const p = $('#spPill'); p.classList.remove('warn', 'local');
+  if(useLocal()){ p.textContent = settings.net === 'off' ? 'オフライン・端末の曲' : '端末の曲で再生'; p.classList.remove('ok'); p.classList.add('local'); return; }
+  if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
 $('#btnLogin').onclick = login;
 $('#btnLogout').onclick = logout;
 
@@ -364,6 +397,7 @@ $('#btnLogout').onclick = logout;
 let sdkDeviceId = null, sdkPlayer = null;
 function selectedDevice(){ return $('#deviceSel').value || null; }
 async function loadDevices(){
+  if(useLocal()) return;
   try{
     const r = await api('GET', '/me/player/devices');
     const sel = $('#deviceSel'), saved = LS.get('device', '');
@@ -467,7 +501,14 @@ async function pickTrack(src){
 /* 切り替え予定のムードの「最初の1曲」を先に決めておく */
 let nextPick = null, preparing = null;
 async function prepareNext(id){
-  if(!tok || !id || id === 'none') return;
+  if(!id || id === 'none') return;
+  if(useLocal()){
+    if(nextPick && nextPick.mood === id) return;
+    const t = Lib.pick(id, Local.track && Local.track.id);
+    nextPick = t ? { mood:id, src:{ name: Lib.pool(id) ? 'ダウンロード曲' : '全曲（' + MOODS[id].name + 'は未登録）' }, track: Local.item(t) } : null;
+    renderNext(); return;
+  }
+  if(!tok) return;
   if(nextPick && nextPick.mood === id) return;
   if(preparing === id) return;
   preparing = id;
@@ -482,6 +523,7 @@ async function prepareNext(id){
 
 async function playMood(id, manual){
   if(!id || id === 'none') return;
+  if(useLocal()) return playMoodLocal(id, manual);
   if(!tok){ toast('Spotify にログインしてください'); $('#settings').open = true; return; }
   if(!(sources[id] || '').trim()){ toast(MOODS[id].name + ' の曲が未設定です'); return; }
   try{
@@ -516,14 +558,15 @@ async function playMood(id, manual){
     else toast('再生エラー: ' + e.message);
   }
 }
-$('#btnPlayNow').onclick = () => playMood(stableMood !== 'none' ? stableMood : candidate, true);
+$('#btnPlayNow').onclick = () => { if(useLocal()) Local.unlock(); playMood(stableMood !== 'none' ? stableMood : candidate, true); };
 function updatePauseBtn(playing){ $('#btnPause').textContent = playing ? '一時停止' : '再生'; }
+const DEFAULT_SILENCE = 'spotify:track:6McSqhmVQvCLfDpyjadh5J';   // Bo-taさん指定の無音の曲
 let lastDeviceId = null, softPause = null, silenceUri = null, wakePending = false;
 const devQ = (pre) => { const d = selectedDevice() || lastDeviceId; return d ? pre + 'device_id=' + d : ''; };
 
 /* 無音の曲を決める（設定のURL → 無ければ検索） */
 async function findSilence(){
-  const m = (settings.silence || '').match(/track[:\/]([A-Za-z0-9]+)/);
+  const m = (settings.silence || DEFAULT_SILENCE).match(/track[:\/]([A-Za-z0-9]+)/);
   if(m) return 'spotify:track:' + m[1];
   if(silenceUri) return silenceUri;
   for(const q of ['silence', '無音']){
@@ -569,6 +612,13 @@ async function doResume(){
 function showWake(on){ wakePending = on; $('#wakeBox').classList.toggle('show', on); }
 $('#wakeLink').addEventListener('click', () => { wakePending = true; });
 $('#btnPause').onclick = async () => {
+  if(useLocal()){
+    Local.unlock();
+    if(Local.playing){ Local.pause(); userPaused = true; updatePauseBtn(false); status('一時停止中（自動の切り替えも止まっています）'); }
+    else if(Local.track){ await Local.resume(); userPaused = false; updatePauseBtn(true); status('再生を再開しました'); }
+    else playMood(stableMood && stableMood !== 'none' ? stableMood : 'ember', true);
+    return;
+  }
   if(!tok){ toast('Spotify にログインしてください'); return; }
   const btn = $('#btnPause'); btn.disabled = true;
   try{
@@ -608,33 +658,38 @@ document.addEventListener('visibilitychange', () => {
   }, 1500);
 });
 $('#btnNext2').onclick = () => switchPlanned() ? playMood(pendingMood, true) : $('#btnNext').click();
-$('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
+$('#btnNext').onclick = async () => { if(useLocal()){ Local.unlock(); Local.skip(); return; } try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
 $('#btnAuto').onclick = () => {
   autoOn = !autoOn;
   const b = $('#btnAuto'); b.textContent = '自動選曲 ' + (autoOn ? 'ON' : 'OFF'); b.classList.toggle('on', autoOn);
   if(autoOn){
-    if(!tok){ toast('Spotify にログインすると曲が流れます'); }
+    if(useLocal()) Local.unlock();
+    else if(!tok){ toast('Spotify にログインすると曲が流れます'); }
     if(stableMood && stableMood !== 'none' && stableMood !== playingMood) pendingMood = stableMood;
     maybeSwitch(true);
   }
   updateNextWarn();
 };
 
+function showNow(){
+  const it = playerState && playerState.item;
+  if(!it) return;
+  if($('#npTitle').textContent !== it.name) $('#npTitle').textContent = it.name;
+  $('#npArtist').textContent = (it.artists || []).map(a => a.name).join(', ');
+  const img = it.album && it.album.images && it.album.images[it.album.images.length > 1 ? 1 : 0];
+  const url = img ? img.url : '';
+  if($('#npImg').getAttribute('src') !== url) $('#npImg').src = url;
+}
 let pollFail = 0;
 async function pollPlayer(){
-  if(!tok) return;
+  if(!tok || useLocal()) return;
   try{
     playerState = await api('GET', '/me/player');
     stateAt = Date.now();
     if(playerState && !switching) updatePauseBtn(softPause ? false : playerState.is_playing);
     if(playerState && playerState.device && playerState.device.id) lastDeviceId = playerState.device.id;
     const it = playerState && playerState.item;
-    if(it){
-      $('#npTitle').textContent = it.name;
-      $('#npArtist').textContent = (it.artists || []).map(a => a.name).join(', ');
-      const img = it.album && it.album.images && it.album.images[it.album.images.length > 1 ? 1 : 0];
-      $('#npImg').src = img ? img.url : '';
-    }
+    showNow();
     const id = it ? it.id || it.uri : null;
     renderNowGenre();
     if(id !== lastItemId || Date.now() - queueAt > 20000){ lastItemId = id; loadQueue(); }
@@ -736,9 +791,11 @@ requestAnimationFrame(drawProgress);
 /* バーを押した位置へ移動 */
 $('#pgHit').addEventListener('pointerup', async e => {
   const it = playerState && playerState.item;
-  if(!it || !tok) return;
+  if(!it) return;
   const r = e.currentTarget.getBoundingClientRect();
   const pos = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * it.duration_ms);
+  if(useLocal()){ Local.seek(pos); return; }
+  if(!tok) return;
   const d = selectedDevice();
   try{
     await api('PUT', `/me/player/seek?position_ms=${pos}` + (d ? '&device_id=' + d : ''));
@@ -748,16 +805,316 @@ $('#pgHit').addEventListener('pointerup', async e => {
 });
 
 function maybeSwitch(force){
-  if(!autoOn || !pendingMood || !tok || userPaused || switching) return;
+  if(!autoOn || !pendingMood || userPaused || switching) return;
+  if(!useLocal() && !tok) return;
   const elapsed = Date.now() - lastSwitchAt;
   const firstTime = !playingMood;
   if(!firstTime && elapsed < settings.minPlay * 1000) return;
   const isPlaying = playerState && playerState.is_playing;
   const remaining = playerState && playerState.item ? playerState.item.duration_ms - playerState.progress_ms : 0;
-  if(firstTime || force && !isPlaying || settings.switchMode === 'now' || !isPlaying || remaining < 7000){
+  const atEnd = useLocal() ? false : remaining < 7000;   // 端末の曲は、曲の終わりの切り替えを再生側で行う
+  if(firstTime || force && !isPlaying || settings.switchMode === 'now' || !isPlaying || atEnd){
     playMood(pendingMood, false);
   }
 }
+
+/* ========== 音源（Spotify／ダウンロード曲）とネットの切り替え ========== */
+function useLocal(){ return settings.net === 'off' || settings.source === 'local'; }
+let wasLocal = useLocal();
+function applySourceUI(){
+  const off = settings.net === 'off';
+  $('#netSel').value = settings.net;
+  const sel = $('#srcSel');
+  sel.querySelector('option[value="spotify"]').disabled = off;
+  sel.value = useLocal() ? 'local' : 'spotify';
+  $('#srcNote').textContent = off ? 'ネットなしのため、ダウンロード曲で再生します' : '';
+  $('#spSet').style.display = useLocal() ? 'none' : '';
+  $('#wakeBox').classList.remove('show');
+  updatePill();
+}
+function onModeChange(){
+  const nowLocal = useLocal();
+  applySourceUI();
+  if(nowLocal === wasLocal) return;
+  if(nowLocal){ if(tok && settings.net !== 'off' && playingMood) api('PUT', '/me/player/pause').catch(() => {}); }
+  else Local.stop();
+  playingMood = null; playerState = null; queueNext = null; queueErr = null; nextPick = null; softPause = null; userPaused = false;
+  if(stableMood && stableMood !== 'none') pendingMood = stableMood;   // 自動選曲中なら、新しい音源でそのまま続ける
+  $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
+  renderNowGenre(); renderNext(); updatePauseBtn(true);
+  wasLocal = nowLocal;
+  if(!nowLocal && tok){ loadDevices(); pollPlayer(); }
+  status(nowLocal ? '端末に保存した曲で再生します' : 'Spotify で再生します');
+}
+$('#srcSel').addEventListener('change', e => {
+  if(settings.net === 'off') return;
+  settings.source = e.target.value; saveSettings();
+  if(useLocal()) Local.unlock();
+  onModeChange();
+});
+$('#netSel').addEventListener('change', e => {
+  settings.net = e.target.value; saveSettings();
+  if(useLocal()) Local.unlock();
+  onModeChange();
+});
+window.addEventListener('offline', () => {
+  if(!useLocal()) toast('ネットが切れました。「ネット：なし」にするとダウンロード曲で続けられます');
+});
+
+/* ========== 端末に保存する曲（IndexedDB） ========== */
+const DB = {
+  db: null,
+  open(){
+    if(this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('takibiba-radio', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath:'id' }); r.result.createObjectStore('blobs', { keyPath:'id' }); };
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async run(store, mode, fn){
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode); let out;
+      const r = fn(t.objectStore(store));
+      if(r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('保存できませんでした（容量不足の可能性）'));
+    });
+  },
+  put(store, v){ return this.run(store, 'readwrite', s => s.put(v)); },
+  get(store, id){ return this.run(store, 'readonly', s => s.get(id)); },
+  del(store, id){ return this.run(store, 'readwrite', s => s.delete(id)); },
+  all(store){ return this.run(store, 'readonly', s => s.getAll()); },
+  clear(store){ return this.run(store, 'readwrite', s => s.clear()); }
+};
+const Lib = {
+  tracks: [], hist: {},
+  async load(){
+    try{ this.tracks = ((await DB.all('meta')) || []).sort((a, b) => a.added - b.added); }
+    catch(e){ this.tracks = []; console.warn(e); }
+    renderLib();
+  },
+  pool(mood){ const p = this.tracks.filter(t => t.mood === mood); return p.length ? p : null; },
+  pick(mood, excludeId){   // 同じ曲が続かないように、最近かけた曲を避けてランダムに選ぶ
+    const p = this.pool(mood) || this.tracks;
+    if(!p.length) return null;
+    const h = this.hist[mood] || [];
+    const avoid = new Set(h.slice(-Math.min(p.length - 1, 5)));
+    if(excludeId && p.length > 1) avoid.add(excludeId);
+    let c = p.filter(t => !avoid.has(t.id)); if(!c.length) c = p;
+    return c[Math.floor(Math.random() * c.length)];
+  },
+  mark(mood, id){ (this.hist[mood] || (this.hist[mood] = [])).push(id); }
+};
+function moodOptions(sel){
+  return MOOD_IDS.map(id => `<option value="${id}"${id === sel ? ' selected' : ''}>${MOODS[id].name}</option>`).join('') + `<option value="none"${!MOOD_IDS.includes(sel) ? ' selected' : ''}>未分類</option>`;
+}
+$('#impMood').innerHTML = moodOptions(LS.get('impMood', 'ember'));
+$('#impMood').addEventListener('change', e => LS.set('impMood', e.target.value));
+function renderLib(){
+  const cnt = id => Lib.tracks.filter(t => t.mood === id).length;
+  $('#libSum').innerHTML = MOOD_IDS.map(id => `<span style="color:${MOODS[id].color}">${MOODS[id].name} ${cnt(id)}曲</span>`).join('') +
+    `<span style="color:var(--mute)">未分類 ${Lib.tracks.filter(t => !MOOD_IDS.includes(t.mood)).length}曲</span>`;
+  $('#libList').innerHTML = Lib.tracks.map(t => `<div class="lrow" data-id="${t.id}">
+      <div class="lt"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${fmt(t.duration || 0)}</span></div>
+      <select data-mood>${moodOptions(t.mood)}</select><button data-play>試聴</button><button data-del>削除</button></div>`).join('')
+    || '<p class="note">まだ曲がありません。「曲を取り込む」から追加してください。</p>';
+  if(navigator.storage && navigator.storage.estimate){
+    navigator.storage.estimate().then(e => { $('#libUsage').textContent = `保存している曲：${Lib.tracks.length}曲（このアプリの使用量 約${Math.round((e.usage || 0) / 1048576)}MB）`; }).catch(() => {});
+  }
+}
+function probeDuration(blob){
+  return new Promise(res => {
+    const a = new Audio(); const u = URL.createObjectURL(blob);
+    const done = v => { URL.revokeObjectURL(u); res(v); };
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => done(isFinite(a.duration) ? Math.round(a.duration * 1000) : 0);
+    a.onerror = () => done(0);
+    setTimeout(() => done(0), 8000);
+    a.src = u;
+  });
+}
+async function importFiles(files){
+  const mood = $('#impMood').value;
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  let n = 0, i = 0;
+  for(const f of files){
+    i++;
+    if(!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|wav|aif|aiff|flac|ogg)$/i.test(f.name)) continue;
+    status(`取り込み中… ${i}/${files.length}：${f.name}`);
+    try{
+      const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
+      const base = f.name.replace(/\.[^.]+$/, ''), parts = base.split(/\s+-\s+/);
+      const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const meta = { id, title: parts.length > 1 ? parts.slice(1).join(' - ') : base, artist: parts.length > 1 ? parts[0] : '',
+        mood, duration: await probeDuration(blob), size: f.size, type: blob.type, added: Date.now() };
+      await DB.put('blobs', { id, blob });
+      await DB.put('meta', meta);
+      n++;
+    }catch(e){ toast('「' + f.name + '」を取り込めませんでした：' + e.message); }
+  }
+  await Lib.load();
+  status(`${n}曲を取り込みました`);
+  if(useLocal() && autoOn && !playingMood && stableMood && stableMood !== 'none') pendingMood = stableMood;
+}
+$('#impFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if(fs.length) importFiles(fs); });
+$('#btnLibClear').addEventListener('click', async () => {
+  if(!Lib.tracks.length) return;
+  if(!confirmClear){ confirmClear = true; toast('もう一度押すと、取り込んだ曲をすべて消します'); setTimeout(() => confirmClear = false, 4000); return; }
+  confirmClear = false;
+  Local.stop(); await DB.clear('meta'); await DB.clear('blobs'); await Lib.load(); toast('すべて消しました');
+});
+let confirmClear = false;
+$('#libList').addEventListener('change', async e => {
+  if(!e.target.matches('select[data-mood]')) return;
+  const id = e.target.closest('.lrow').dataset.id, t = Lib.tracks.find(x => x.id === id);
+  t.mood = e.target.value; await DB.put('meta', t); renderLib();
+  if(nextPick && nextPick.track && nextPick.track.id === id) nextPick = null;
+});
+$('#libList').addEventListener('click', async e => {
+  const row = e.target.closest('.lrow'); if(!row) return;
+  const t = Lib.tracks.find(x => x.id === row.dataset.id); if(!t) return;
+  if(e.target.matches('[data-del]')){
+    await DB.del('meta', t.id); await DB.del('blobs', t.id); await Lib.load();
+    if(Local.upNext && Local.upNext.id === t.id) Local.refreshUpNext();
+  }else if(e.target.matches('[data-play]')){
+    if(!useLocal()){ toast('試聴は「音源：ダウンロード曲」のときに使えます'); return; }
+    Local.unlock();
+    try{
+      await Local.start(t, settings.fade);
+      if(MOOD_IDS.includes(t.mood)){ playingMood = t.mood; lastSwitchAt = Date.now(); }
+      playingSrc = 'ダウンロード曲'; userPaused = false; updatePauseBtn(true);
+      Local.afterStart(); renderNowGenre();
+    }catch(err){ toast('再生できません：' + err.message); }
+  }
+});
+
+/* ========== 端末の曲の再生（Web Audio で2台のプレーヤーをクロスフェード） ========== */
+const LOGO_URL = document.querySelector('.brand img').src;
+function silentWavUrl(){
+  const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type:'audio/wav' }));
+}
+const Local = {
+  ctx: null, decks: [], cur: 0, track: null, upNext: null, playing: false, xfading: false, advancing: false, unlocked: false,
+  init(){
+    if(this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   // iPhoneの消音スイッチでも鳴らす
+    for(let i = 0; i < 2; i++){
+      const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
+      const g = this.ctx.createGain();
+      this.ctx.createMediaElementSource(a).connect(g); g.connect(this.ctx.destination);
+      const d = { a, g, url: null, isTrack: false };
+      a.addEventListener('ended', () => { if(d.isTrack && this.decks[this.cur] === d && !this.xfading && !this.advancing) this.onEnd(); });
+      this.decks.push(d);
+    }
+  },
+  unlock(){   // 画面を押したときに音を出せる状態にしておく（iPhone/iPadの自動再生の制限対策）
+    this.init();
+    this.ctx.resume().catch(() => {});
+    if(this.unlocked) return;
+    this.unlocked = true;
+    const u = silentWavUrl();
+    this.decks.forEach(d => { if(d.isTrack) return; d.a.src = u; const p = d.a.play(); if(p) p.then(() => d.a.pause()).catch(() => {}); });
+  },
+  async load(d, t){
+    const rec = await DB.get('blobs', t.id);
+    if(!rec) throw new Error('曲のデータが見つかりません');
+    if(d.url) URL.revokeObjectURL(d.url);
+    d.url = URL.createObjectURL(rec.blob); d.isTrack = true; d.a.src = d.url;
+  },
+  async start(t, fade){
+    if(!t) throw new Error('流せる曲がありません');
+    this.init(); await this.ctx.resume();
+    const old = this.decks[this.cur], nd = this.decks[1 - this.cur];
+    await this.load(nd, t);
+    const now = this.ctx.currentTime, F = (fade && this.playing) ? 3 : 0;
+    nd.g.gain.cancelScheduledValues(now); nd.g.gain.setValueAtTime(F ? 0 : 1, now);
+    await nd.a.play();
+    if(F){
+      nd.g.gain.linearRampToValueAtTime(1, now + F);
+      old.g.gain.cancelScheduledValues(now); old.g.gain.setValueAtTime(old.g.gain.value, now); old.g.gain.linearRampToValueAtTime(0, now + F);
+      this.xfading = true;
+      setTimeout(() => { old.a.pause(); this.xfading = false; }, F * 1000 + 150);
+    }else old.a.pause();
+    this.cur = 1 - this.cur; this.track = t; this.playing = true;
+    this.sync();
+  },
+  pause(){ const d = this.decks[this.cur]; if(d) d.a.pause(); this.playing = false; this.sync(); },
+  async resume(){
+    this.init(); await this.ctx.resume();
+    const d = this.decks[this.cur]; if(!d || !d.isTrack) return false;
+    d.g.gain.cancelScheduledValues(this.ctx.currentTime); d.g.gain.setValueAtTime(1, this.ctx.currentTime);
+    await d.a.play(); this.playing = true; this.sync(); return true;
+  },
+  stop(){ this.decks.forEach(d => d.a.pause()); this.playing = false; this.track = null; this.upNext = null; },
+  seek(ms){ const d = this.decks[this.cur]; if(d && d.isTrack){ d.a.currentTime = ms / 1000; this.sync(); } },
+  item(t, dur){ return { id: t.id, uri: 'local:' + t.id, name: t.title, artists: t.artist ? [{ name: t.artist }] : [], duration_ms: dur || t.duration || 0, album: { images: [{ url: LOGO_URL }] } }; },
+  sync(){
+    const d = this.decks[this.cur], t = this.track;
+    if(!t || !d){ return; }
+    const dur = isFinite(d.a.duration) && d.a.duration > 0 ? d.a.duration * 1000 : (t.duration || 0);
+    playerState = { is_playing: this.playing && !d.a.paused, progress_ms: d.a.currentTime * 1000, item: this.item(t, dur), device: { id:'local', name:'この端末' } };
+    stateAt = Date.now();
+  },
+  refreshUpNext(){
+    this.upNext = Lib.pick(playingMood || 'ember', this.track && this.track.id);
+    queueNext = this.upNext ? this.item(this.upNext) : null; queueErr = null;
+    renderNext();
+  },
+  afterStart(){ this.refreshUpNext(); showNow(); },
+  onEnd(){ this.advancing = true; this.advance().catch(e => toast('再生エラー：' + e.message)).finally(() => { this.advancing = false; }); },
+  async advance(){   // 曲の終わり：切り替え予定があればムードを変え、なければ同じムードの次の曲へ
+    if(autoOn && switchPlanned() && !userPaused && Date.now() - lastSwitchAt >= settings.minPlay * 1000) return playMood(pendingMood, false);
+    const t = this.upNext || Lib.pick(playingMood || 'ember', this.track && this.track.id);
+    if(!t){ this.playing = false; return; }
+    await this.start(t, settings.fade);
+    Lib.mark(playingMood || 'ember', t.id);
+    this.afterStart();
+  },
+  async skip(){
+    if(!this.track){ playMood(stableMood && stableMood !== 'none' ? stableMood : 'ember', true); return; }
+    if(switchPlanned()){ playMood(pendingMood, true); return; }
+    this.advancing = true;
+    try{ const t = this.upNext || Lib.pick(playingMood || 'ember', this.track.id); await this.start(t, settings.fade); Lib.mark(playingMood || 'ember', t.id); this.afterStart(); userPaused = false; updatePauseBtn(true); }
+    catch(e){ toast('再生エラー：' + e.message); }
+    finally{ this.advancing = false; }
+  }
+};
+async function playMoodLocal(id, manual){
+  if(!Lib.tracks.length){ toast('ダウンロード曲がまだありません。設定から曲を取り込んでください'); $('#settings').open = true; return; }
+  const pk = nextPick && nextPick.mood === id && nextPick.track ? Lib.tracks.find(t => t.id === nextPick.track.id) : null;
+  const t = pk || Lib.pick(id, Local.track && Local.track.id);
+  if(!Lib.pool(id)) toast(MOODS[id].name + 'の曲が未登録のため、全曲から選びます');
+  switching = true;
+  try{ await Local.start(t, settings.fade); }
+  catch(e){ switching = false; toast('再生エラー：' + e.message + (e.name === 'NotAllowedError' ? '（画面のボタンを一度押してください）' : '')); return; }
+  Lib.mark(id, t.id);
+  userPaused = false; updatePauseBtn(true);
+  playingMood = id; lastSwitchAt = Date.now(); pendingMood = null; nextPick = null; playingSrc = 'ダウンロード曲';
+  Local.afterStart(); renderNowGenre();
+  status((manual ? '手動' : '自動') + 'で「' + MOODS[id].name + '」に切り替えました');
+  switching = false;
+}
+setInterval(() => {   // 再生位置の更新と、曲の終わりのクロスフェード
+  if(!useLocal() || !Local.track) return;
+  Local.sync(); showNow();
+  const st = playerState; if(!st || !st.item) return;
+  const rem = st.item.duration_ms - st.progress_ms;
+  if(Local.playing && settings.fade && !Local.xfading && !Local.advancing && st.item.duration_ms > 8000 && rem > 0 && rem < 3200){
+    Local.advancing = true;
+    Local.advance().catch(e => toast('再生エラー：' + e.message)).finally(() => { Local.advancing = false; });
+  }
+}, 250);
+setInterval(() => { if(useLocal()){ updateNextWarn(); renderNowGenre(); maybeSwitch(false); } }, 1000);
 
 /* ========== カメラと炎の解析 ========== */
 const video = $('#video'), overlay = $('#overlay'), octx = overlay.getContext('2d');
@@ -949,8 +1306,14 @@ setInterval(tick, 1000 / FPS);
   await handleRedirect();
   updatePill();
   drawMap(0, 0);
-  if(tok){ loadDevices(); pollPlayer(); }
+  applySourceUI();
+  await Lib.load();
+  if(useLocal()){ if(!Lib.tracks.length) $('#settings').open = true; }
+  else if(tok){ loadDevices(); pollPlayer(); }
   else $('#settings').open = true;
+  if('serviceWorker' in navigator && window.isSecureContext){
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e));
+  }
   if(!window.isSecureContext) toast('カメラとログインには https のページで開く必要があります');
 })();
 </script>
