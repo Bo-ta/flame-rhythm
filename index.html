@@ -504,19 +504,40 @@ async function playMood(id, manual){
 }
 $('#btnPlayNow').onclick = () => playMood(stableMood !== 'none' ? stableMood : candidate, true);
 function updatePauseBtn(playing){ $('#btnPause').textContent = playing ? '一時停止' : '再生'; }
+let lastDeviceId = null;
 $('#btnPause').onclick = async () => {
   if(!tok){ toast('Spotify にログインしてください'); return; }
-  const d = selectedDevice(), q = d ? '?device_id=' + d : '';
+  const btn = $('#btnPause'); btn.disabled = true;
   try{
-    if(playerState && playerState.is_playing){
-      await api('PUT', '/me/player/pause' + q); userPaused = true; updatePauseBtn(false);
+    // 押した瞬間の状態をSpotifyに確かめてから操作する（表示が古いと逆の操作になるため）
+    try{ playerState = await api('GET', '/me/player'); stateAt = Date.now(); }catch(e){}
+    if(playerState && playerState.device && playerState.device.id) lastDeviceId = playerState.device.id;
+    const playing = !!(playerState && playerState.is_playing);
+    const d = selectedDevice() || lastDeviceId, q = d ? '?device_id=' + d : '';
+    if(playing){
+      try{ await api('PUT', '/me/player/pause' + q); }catch(e){ if(e.status !== 403) throw e; }   // 403＝すでに止まっている
+      userPaused = true; updatePauseBtn(false);
       status('一時停止中（自動の切り替えも止まっています）');
     }else{
-      await api('PUT', '/me/player/play' + q); userPaused = false; updatePauseBtn(true);
+      try{
+        await api('PUT', '/me/player/play' + q);
+      }catch(e){
+        if(e.status === 403){ /* すでに再生中 */ }
+        else if(e.status === 404 && lastDeviceId){
+          // 端末が「待機中」になっている場合は、再生先を指定し直して起こす
+          await api('PUT', '/me/player', { device_ids:[lastDeviceId], play:true });
+        }else throw e;
+      }
+      userPaused = false; updatePauseBtn(true);
       status('再生を再開しました');
     }
     setTimeout(pollPlayer, 800);
-  }catch(e){ toast('操作できません: ' + e.message); }
+  }catch(e){
+    if(e.status === 404){
+      toast('再生先が眠っています');
+      status('⚠ 一時停止している間に、iPhone/iPadがSpotifyアプリを眠らせたようです。Spotifyアプリを開いて再生ボタンを押すと、またここから操作できます');
+    }else toast('操作できません: ' + e.message);
+  }finally{ btn.disabled = false; }
 };
 $('#btnNext2').onclick = () => switchPlanned() ? playMood(pendingMood, true) : $('#btnNext').click();
 $('#btnNext').onclick = async () => { try{ const d = selectedDevice(); await api('POST', '/me/player/next' + (d ? '?device_id=' + d : '')); setTimeout(pollPlayer, 1200); }catch(e){ toast('スキップできません: ' + e.message); } };
@@ -538,6 +559,7 @@ async function pollPlayer(){
     playerState = await api('GET', '/me/player');
     stateAt = Date.now();
     if(playerState && !switching) updatePauseBtn(playerState.is_playing);
+    if(playerState && playerState.device && playerState.device.id) lastDeviceId = playerState.device.id;
     const it = playerState && playerState.item;
     if(it){
       $('#npTitle').textContent = it.name;
