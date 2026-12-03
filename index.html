@@ -165,7 +165,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnDevices">端末を再読み込み</button>
       <button id="btnSdk">このブラウザで再生（Mac/PC用）</button>
     </div>
-    <p class="note">iPhone/iPadでは、Spotifyアプリを一度開いて何か再生→一時停止しておくと「再生先」に出てきます。Bluetoothスピーカーはその端末に接続してください。</p>
+    <p class="note">iPhone/iPadでは、Spotifyアプリで曲を再生したまま（一時停止しない）この画面に戻ると「再生先」に出てきます。一時停止したままだと、しばらくしてiPhone/iPadがSpotifyアプリを眠らせ、一覧から消えます。Bluetoothスピーカーはその端末に接続してください。</p>
 
     <h3>3. ムードごとの曲</h3>
     <p class="note">プレイリストのURL（open.spotify.com/playlist/…）か、検索キーワードを入れます。キーワードの場合はプレイリスト検索の上位からランダムに選びます。</p>
@@ -356,10 +356,16 @@ async function loadDevices(){
     const r = await api('GET', '/me/player/devices');
     const sel = $('#deviceSel'), saved = LS.get('device', '');
     const list = (r && r.devices) || [];
+    if(!list.length){   // 一覧が空でも、今どこかで再生中ならその端末を使う
+      try{ const st = await api('GET', '/me/player'); if(st && st.device && st.device.id) list.push(st.device); }catch(e){}
+    }
     if(sdkDeviceId && !list.some(d => d.id === sdkDeviceId)) list.push({ id:sdkDeviceId, name:'このブラウザ', type:'Computer' });
     sel.innerHTML = '<option value="">（自動：今アクティブな端末）</option>' + list.map(d => `<option value="${d.id}">${escapeHtml(d.name)}（${d.type}）${d.is_active ? ' ●' : ''}</option>`).join('');
     if(list.some(d => d.id === saved)) sel.value = saved;
-    if(!list.length) toast('再生先が見つかりません。Spotifyアプリを開いてください');
+    if(!list.length){
+      toast('再生先が見つかりません');
+      status('⚠ 再生先が見つかりません。音を出す端末でSpotifyアプリを開き、曲を再生したまま（止めずに）この画面に戻って「端末を再読み込み」を押してください。ログインしたSpotifyアカウントと、アプリのアカウントが同じかも確認してください');
+    }else status('再生先：' + list.map(d => d.name).join('、'));
   }catch(e){ toast('端末を取得できません: ' + e.message); }
 }
 $('#deviceSel').onchange = e => LS.set('device', e.target.value);
