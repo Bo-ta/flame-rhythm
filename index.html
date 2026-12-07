@@ -89,6 +89,16 @@ button:disabled{opacity:.4}
 .lrow .lt span{font-size:12px;color:var(--mute)}
 .lrow button{padding:8px 10px;font-size:12px}
 @media (max-width:600px){.lrow{grid-template-columns:1fr auto auto}.lrow select{grid-column:1/-1}}
+.guidecard{display:none}
+body.guide .guidecard{display:block}
+body.guide .nextcard, body.guide .playctl{display:none}
+.gh{font-size:22px;font-weight:800;line-height:1.35}
+.gs{font-size:13px;color:var(--mute);margin:6px 0 10px}
+.grow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.grow .gt b{display:block;font-size:15px}
+.grow .gt span{font-size:12px;color:var(--mute)}
+.grow .chip{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1.5px solid}
+.grow button{padding:10px 14px;font-size:14px}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -115,7 +125,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
   <span id="spPill" class="pill">Spotify 未接続</span>
 </header>
 <div class="srcbar">
-  <label>音源 <select id="srcSel"><option value="spotify">Spotify</option><option value="local">ダウンロード曲</option></select></label>
+  <label>音源 <select id="srcSel"><option value="spotify">Spotify</option><option value="local">ダウンロード曲</option><option value="guide">DJ案内（音は出さない）</option></select></label>
   <label>ネット <select id="netSel"><option value="on">あり</option><option value="off">なし（オフライン）</option></select></label>
   <span id="srcNote"></span>
 </div>
@@ -129,16 +139,16 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     </div>
     <div class="row">
       <button class="primary" id="btnCam">カメラ開始</button>
-      <button id="btnAuto">自動選曲 OFF</button>
-      <button id="btnPlayNow">このムードで今すぐ再生</button>
-      <button id="btnPause">一時停止</button>
-      <button id="btnNext">次の曲</button>
+      <button id="btnAuto" class="playctl">自動選曲 OFF</button>
+      <button id="btnPlayNow" class="playctl">このムードで今すぐ再生</button>
+      <button id="btnPause" class="playctl">一時停止</button>
+      <button id="btnNext" class="playctl">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
     </div>
     <div class="status" id="status"></div>
     <div class="wake" id="wakeBox"><a class="wakebtn" href="spotify:" id="wakeLink">Spotifyアプリを開いて起こす</a><span>開いたらこの画面に戻ってください。自動で再開します</span></div>
     <div class="card sub nowcard">
-      <div class="lb">今の曲</div>
+      <div class="lb" id="nowLabel">今の曲</div>
       <div class="np">
         <img id="npImg" alt="">
         <div class="tx"><div class="t" id="npTitle">再生していません</div><div class="a" id="npArtist"></div></div>
@@ -160,6 +170,12 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <div class="meter"><label><span>炎の大きさ</span><span id="vSize">–</span></label><div class="bar"><i id="bSize"></i></div></div>
     <div class="meter"><label><span>ゆらぎの強さ</span><span id="vFlick">–</span></label><div class="bar"><i id="bFlick"></i></div></div>
     <canvas class="map" id="map" width="340" height="340"></canvas>
+    <div class="card sub guidecard" id="guideCard">
+      <div class="lb">DJ案内</div>
+      <div class="gh" id="guideHead">炎を読み取ると、ここに案内が出ます</div>
+      <div class="gs" id="guideSub"></div>
+      <div id="guideList"></div>
+    </div>
     <div class="card sub nextcard">
       <div class="lb" id="nxLabel">次の曲</div>
       <div class="upnext">
@@ -179,7 +195,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <p class="note">端末に入っている曲のファイル（mp3・m4a など）をアプリの中に取り込み、ムードごとに分けて流します。取り込んだ曲はこの端末の中だけに保存され、ネットがなくても再生できます。<br>
     iPhone/iPadでは「ファイル」アプリに入っている曲から選びます。「ミュージック」アプリの中の曲は選べないので、iTunesで購入した曲はMacからAirDropやiCloud Driveで「ファイル」に入れておいてください（Apple Musicからダウンロードした曲は使えません）。ファイル名が「アーティスト - 曲名」の形なら、アーティストと曲名に分けて表示します。</p>
     <div class="field"><span>取り込み先のムード</span><select id="impMood"></select></div>
-    <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnAutoSort">全曲を自動で振り分け直す</button><button id="btnLibClear">全部消す</button></div>
+    <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnAutoSort">全曲を自動で振り分け直す</button><button id="btnExport">ムードごとのプレイリストを書き出す</button><button id="btnLibClear">全部消す</button></div>
     <p class="note">「自動で判定」は、曲のテンポ・音の強さ・リズムの細かさを解析して、炎のマップと同じ考え方でムードを決めます（静かでゆっくり→熾火、静かで刻みが速い→パチパチ、厚みがあってゆったり→安定燃焼、強くて速い→燃え盛り）。雰囲気までは分からないので、違うと思った曲は一覧で直してください。1曲あたり数秒かかります。</p>
     <div class="libsum" id="libSum"></div>
     <div id="libList"></div>
@@ -224,6 +240,8 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <p class="note">フェードは、再生先が音量操作に対応している場合（Mac/PCの「このブラウザで再生」など）だけ効きます。iPhone/iPadのSpotifyアプリは外部からの音量操作を受け付けないため、その場合はフェードなしで切り替わります。</p>
 
     <h3>炎の検出</h3>
+    <div class="field"><span>使うカメラ</span><div><select id="camSel"><option value="">自動（本体の背面カメラ）</option></select>
+      <div class="note">USBのWebカメラや、Macで使うiPhone（連係カメラ）もここから選べます。一覧にカメラ名が出ないときは、一度「カメラ開始」を押して許可してから開き直してください。</div></div></div>
     <div class="field"><span>炎と判定する明るさ <b id="vSens"></b></span><input type="range" id="sens" min="120" max="240" step="5"></div>
     <div class="field"><span>ゆらぎの上限値 <b id="vFlickMax"></b></span><input type="range" id="flickMax" min="0.2" max="2" step="0.05"></div>
     <div class="field"><span>判定範囲を色で表示</span><select id="showMask"><option value="1">表示する</option><option value="0">表示しない</option></select></div>
@@ -389,6 +407,7 @@ async function api(method, path, body, retried){
 }
 function logout(){ tok = null; LS.del('tok'); updatePill(); toast('ログアウトしました'); }
 function updatePill(){ const p = $('#spPill'); p.classList.remove('warn', 'local');
+  if(isGuide()){ p.textContent = 'DJ案内（音は出しません）'; p.classList.remove('ok'); p.classList.add('local'); return; }
   if(useLocal()){ p.textContent = settings.net === 'off' ? 'オフライン・端末の曲' : '端末の曲で再生'; p.classList.remove('ok'); p.classList.add('local'); return; }
   if(tok){ p.textContent = 'Spotify 接続中'; p.classList.add('ok'); } else { p.textContent = 'Spotify 未接続'; p.classList.remove('ok'); } }
 $('#btnLogin').onclick = login;
@@ -398,7 +417,7 @@ $('#btnLogout').onclick = logout;
 let sdkDeviceId = null, sdkPlayer = null;
 function selectedDevice(){ return $('#deviceSel').value || null; }
 async function loadDevices(){
-  if(useLocal()) return;
+  if(mode() !== 'spotify') return;
   try{
     const r = await api('GET', '/me/player/devices');
     const sel = $('#deviceSel'), saved = LS.get('device', '');
@@ -502,7 +521,7 @@ async function pickTrack(src){
 /* 切り替え予定のムードの「最初の1曲」を先に決めておく */
 let nextPick = null, preparing = null;
 async function prepareNext(id){
-  if(!id || id === 'none') return;
+  if(!id || id === 'none' || isGuide()) return;
   if(useLocal()){
     if(nextPick && nextPick.mood === id) return;
     const t = Lib.pick(id, Local.track && Local.track.id);
@@ -523,7 +542,7 @@ async function prepareNext(id){
 }
 
 async function playMood(id, manual){
-  if(!id || id === 'none') return;
+  if(!id || id === 'none' || isGuide()) return;
   if(useLocal()) return playMoodLocal(id, manual);
   if(!tok){ toast('Spotify にログインしてください'); $('#settings').open = true; return; }
   if(!(sources[id] || '').trim()){ toast(MOODS[id].name + ' の曲が未設定です'); return; }
@@ -683,7 +702,7 @@ function showNow(){
 }
 let pollFail = 0;
 async function pollPlayer(){
-  if(!tok || useLocal()) return;
+  if(!tok || mode() !== 'spotify') return;
   try{
     playerState = await api('GET', '/me/player');
     stateAt = Date.now();
@@ -795,6 +814,7 @@ $('#pgHit').addEventListener('pointerup', async e => {
   if(!it) return;
   const r = e.currentTarget.getBoundingClientRect();
   const pos = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * it.duration_ms);
+  if(isGuide()){ if(Guide.cur){ Guide.markedAt = Date.now() - pos; } return; }
   if(useLocal()){ Local.seek(pos); return; }
   if(!tok) return;
   const d = selectedDevice();
@@ -806,6 +826,7 @@ $('#pgHit').addEventListener('pointerup', async e => {
 });
 
 function maybeSwitch(force){
+  if(isGuide()) return;
   if(!autoOn || !pendingMood || userPaused || switching) return;
   if(!useLocal() && !tok) return;
   const elapsed = Date.now() - lastSwitchAt;
@@ -820,35 +841,47 @@ function maybeSwitch(force){
 }
 
 /* ========== 音源（Spotify／ダウンロード曲）とネットの切り替え ========== */
-function useLocal(){ return settings.net === 'off' || settings.source === 'local'; }
-let wasLocal = useLocal();
+function mode(){   // 'spotify' / 'local'（ダウンロード曲）/ 'guide'（DJ案内）
+  if(settings.source === 'guide') return 'guide';
+  if(settings.net === 'off' || settings.source === 'local') return 'local';
+  return 'spotify';
+}
+function useLocal(){ return mode() === 'local'; }
+function isGuide(){ return mode() === 'guide'; }
+let wasMode = mode();
 function applySourceUI(){
-  const off = settings.net === 'off';
+  const off = settings.net === 'off', m = mode();
   $('#netSel').value = settings.net;
   const sel = $('#srcSel');
   sel.querySelector('option[value="spotify"]').disabled = off;
-  sel.value = useLocal() ? 'local' : 'spotify';
-  $('#srcNote').textContent = off ? 'ネットなしのため、ダウンロード曲で再生します' : '';
-  $('#spSet').style.display = useLocal() ? 'none' : '';
+  sel.value = m;
+  $('#srcNote').textContent = m === 'guide' ? 'DJソフトで曲をかけ、ここでは炎に合うムードとおすすめ曲を案内します'
+    : (off && settings.source === 'spotify') ? 'ネットなしのため、ダウンロード曲で再生します' : '';
+  $('#spSet').style.display = m === 'spotify' ? '' : 'none';
+  document.body.classList.toggle('guide', m === 'guide');
+  $('#nowLabel').textContent = m === 'guide' ? '今かけている曲' : '今の曲';
   $('#wakeBox').classList.remove('show');
   updatePill();
+  if(m === 'guide') renderGuide(true);
 }
 function onModeChange(){
-  const nowLocal = useLocal();
+  const now = mode();
   applySourceUI();
-  if(nowLocal === wasLocal) return;
-  if(nowLocal){ if(tok && settings.net !== 'off' && playingMood) api('PUT', '/me/player/pause').catch(() => {}); }
-  else Local.stop();
+  if(now === wasMode) return;
+  if(wasMode === 'spotify'){ if(tok && settings.net !== 'off' && playingMood) api('PUT', '/me/player/pause').catch(() => {}); }
+  if(wasMode === 'local') Local.stop();
   playingMood = null; playerState = null; queueNext = null; queueErr = null; nextPick = null; softPause = null; userPaused = false;
+  Guide.cur = null;
   if(stableMood && stableMood !== 'none') pendingMood = stableMood;   // 自動選曲中なら、新しい音源でそのまま続ける
-  $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
+  $('#npTitle').textContent = now === 'guide' ? 'まだ記録していません' : '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
   renderNowGenre(); renderNext(); updatePauseBtn(true);
-  wasLocal = nowLocal;
-  if(!nowLocal && tok){ loadDevices(); pollPlayer(); }
-  status(nowLocal ? '端末に保存した曲で再生します' : 'Spotify で再生します');
+  wasMode = now;
+  if(now === 'spotify' && tok){ loadDevices(); pollPlayer(); }
+  if(now === 'guide') renderGuide(true);
+  status(now === 'local' ? '端末に保存した曲で再生します' : now === 'guide' ? 'DJ案内：DJソフトでかけた曲を「かけた」で記録すると、テンポの近い曲をおすすめします' : 'Spotify で再生します');
 }
 $('#srcSel').addEventListener('change', e => {
-  if(settings.net === 'off') return;
+  if(settings.net === 'off' && e.target.value === 'spotify'){ applySourceUI(); return; }
   settings.source = e.target.value; saveSettings();
   if(useLocal()) Local.unlock();
   onModeChange();
@@ -859,7 +892,7 @@ $('#netSel').addEventListener('change', e => {
   onModeChange();
 });
 window.addEventListener('offline', () => {
-  if(!useLocal()) toast('ネットが切れました。「ネット：なし」にするとダウンロード曲で続けられます');
+  if(mode() === 'spotify') toast('ネットが切れました。「ネット：なし」にするとダウンロード曲で続けられます');
 });
 
 /* ========== 端末に保存する曲（IndexedDB） ========== */
@@ -951,7 +984,7 @@ async function importFiles(files){
       const base = f.name.replace(/\.[^.]+$/, ''), parts = base.split(/\s+-\s+/);
       const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       const meta = { id, title: parts.length > 1 ? parts.slice(1).join(' - ') : base, artist: parts.length > 1 ? parts[0] : '',
-        mood: mood === 'auto' ? 'none' : mood, autoMood: false, duration: await probeDuration(blob), size: f.size, type: blob.type, added: Date.now() };
+        file: f.name, mood: mood === 'auto' ? 'none' : mood, autoMood: false, duration: await probeDuration(blob), size: f.size, type: blob.type, added: Date.now() };
       await DB.put('blobs', { id, blob });
       await DB.put('meta', meta);
       added.push(meta); n++;
@@ -1267,6 +1300,158 @@ setInterval(() => {   // 再生位置の更新と、曲の終わりのクロス�
 }, 250);
 setInterval(() => { if(useLocal()){ updateNextWarn(); renderNowGenre(); maybeSwitch(false); } }, 1000);
 
+/* ========== DJ案内（音は出さず、炎に合うムードとおすすめ曲を案内） ========== */
+const GUIDE_WORD = { ember:'小さく穏やかに', crackle:'小さく揺れるように', steady:'大きく穏やかに', roar:'大きく激しく' };
+const Guide = { cur: null, markedAt: 0, hist: [], listKey: '', list: [] };
+function bpmGap(a, b){   // テンポの差（%）。倍・半分の関係も近いとみなす
+  return Math.min(Math.abs(a - b), Math.abs(a - 2 * b), Math.abs(2 * a - b)) / a * 100;
+}
+const beatOk = f => f && (f.clarity ?? 1) >= 0.5;
+function guideTarget(){
+  if(pendingMood && pendingMood !== playingMood) return { mood: pendingMood, change: true };
+  const m = playingMood || (stableMood && stableMood !== 'none' ? stableMood : null);
+  return { mood: m, change: false };
+}
+function guideSuggest(target){
+  const pool = (target && Lib.pool(target)) || Lib.tracks;
+  const curId = Guide.cur && Guide.cur.id;
+  const key = [target, curId, Lib.tracks.length, Guide.hist.length].join('|');
+  if(Guide.listKey === key) return Guide.list;
+  const recent = new Set(Guide.hist.slice(-10));
+  let c = pool.filter(t => t.id !== curId && !recent.has(t.id));
+  if(!c.length) c = pool.filter(t => t.id !== curId);
+  if(!c.length) c = Lib.tracks.filter(t => t.id !== curId);   // そのムードの曲がほかに無いときは全曲から
+  const curBpm = Guide.cur && beatOk(Guide.cur.feat) ? Guide.cur.feat.bpm : null;
+  if(curBpm) c = c.map(t => ({ t, d: beatOk(t.feat) ? bpmGap(curBpm, t.feat.bpm) : 50 })).sort((a, b) => a.d - b.d).map(x => x.t);
+  else c = c.map(t => ({ t, r: Math.random() })).sort((a, b) => a.r - b.r).map(x => x.t);
+  Guide.listKey = key; Guide.list = c.slice(0, 5);
+  return Guide.list;
+}
+let guideHeadCache = '';
+function renderGuide(force){
+  if(!isGuide()) return;
+  const { mood, change } = guideTarget();
+  // 見出し（毎秒更新）
+  let head, sub;
+  if(!mood){ head = '炎を読み取ると、ここに案内が出ます'; sub = 'カメラを開始してください'; }
+  else if(!playingMood){ head = `まずは「${MOODS[mood].name}」から`; sub = 'おすすめから1曲かけて「かけた」を押してください'; }
+  else if(change){
+    const left = Math.max(0, settings.minPlay * 1000 - (Date.now() - lastSwitchAt));
+    head = `次は「${MOODS[mood].name}」へ`;
+    sub = playingMood && left > 0 ? `炎が${GUIDE_WORD[mood]}なってきました。最低再生時間まで あと ${fmt(left)}（今の曲の区切りでどうぞ）` : `炎が${GUIDE_WORD[mood]}なってきました。切り替えどきです`;
+  }else{ head = `このまま「${MOODS[mood].name}」で`; sub = playingMood ? '炎の様子は落ち着いています' : 'おすすめから1曲かけて「かけた」を押してください'; }
+  const h = $('#guideHead');
+  if(h.textContent !== head){ h.textContent = head; }
+  h.style.color = mood ? MOODS[mood].color : '';
+  $('#guideSub').textContent = sub;
+  // おすすめの一覧（中身が変わったときだけ描き直す）
+  const list = mood || Lib.tracks.length ? guideSuggest(mood) : [];
+  const key = Guide.listKey + '|' + (mood || '');
+  if(!force && key === guideHeadCache) return;
+  guideHeadCache = key;
+  const curBpm = Guide.cur && beatOk(Guide.cur.feat) ? Guide.cur.feat.bpm : null;
+  $('#guideList').innerHTML = !Lib.tracks.length
+    ? '<p class="note">設定の「ダウンロード曲」で、DJで使う曲を取り込んでください（自動でムードを判定します）。曲のデータはおすすめを出すためだけに使い、ここからは音を出しません。</p>'
+    : list.map(t => {
+        const M = MOODS[t.mood];
+        const bpm = beatOk(t.feat) ? t.feat.bpm + 'BPM' : (t.feat ? '拍ゆるやか' : '未解析');
+        const gap = curBpm && beatOk(t.feat) ? `・テンポ差 ${Math.round(bpmGap(curBpm, t.feat.bpm))}%` : '';
+        return `<div class="grow" data-id="${t.id}"><div class="gt"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${bpm}${gap}</span></div>
+          <span class="chip" style="color:${M ? M.color : 'var(--mute)'};border-color:${M ? M.color : 'var(--line)'}">${M ? M.name : '未分類'}</span>
+          <button data-mark>かけた</button></div>`;
+      }).join('') + `<p class="note">DJソフトでかけた曲の「かけた」を押すと記録され、次はテンポの近い曲から並びます。${curBpm ? '' : '（今の曲を記録するまではランダムな順です）'}</p>`;
+}
+$('#guideList').addEventListener('click', e => {
+  if(!e.target.matches('[data-mark]')) return;
+  const t = Lib.tracks.find(x => x.id === e.target.closest('.grow').dataset.id);
+  if(t) guideMark(t);
+});
+function guideMark(t){
+  const now = Date.now();
+  Guide.cur = t; Guide.markedAt = now; Guide.hist.push(t.id);
+  const tgt = guideTarget().mood;
+  playingMood = MOOD_IDS.includes(t.mood) ? t.mood : (tgt || playingMood);
+  lastSwitchAt = now; playingSrc = 'DJ（自分でかけた曲）';
+  pendingMood = stableMood && stableMood !== 'none' && stableMood !== playingMood ? stableMood : null;
+  playerState = { is_playing: true, progress_ms: 0, item: Local.item(t) }; stateAt = now;
+  showNow(); renderNowGenre(); renderGuide(true);
+  status('「' + t.title + '」を記録しました');
+}
+setInterval(() => {
+  if(!isGuide()) return;
+  if(Guide.cur && playerState && playerState.item){
+    playerState.progress_ms = Math.min(playerState.item.duration_ms || Infinity, Date.now() - Guide.markedAt);
+    stateAt = Date.now(); playerState.is_playing = true;
+  }
+  renderNowGenre(); renderGuide(false);
+}, 1000);
+
+/* ========== ムードごとのプレイリストを書き出す（DJソフト・ミュージック用） ========== */
+const CRC_T = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){   // 圧縮なしのzip（文字はUTF-8）
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for(const f of files){
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, u) => a + u.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function guessFile(t){
+  if(t.file) return t.file;
+  const ext = /mp4|m4a|aac/.test(t.type) ? '.m4a' : /wav/.test(t.type) ? '.wav' : /flac/.test(t.type) ? '.flac' : /aiff/.test(t.type) ? '.aif' : '.mp3';
+  return (t.artist ? t.artist + ' - ' : '') + t.title + ext;
+}
+$('#btnExport').addEventListener('click', () => {
+  if(!Lib.tracks.length){ toast('まだ曲がありません'); return; }
+  const enc = new TextEncoder(), files = [];
+  const groups = [...MOOD_IDS, 'none'];
+  for(const id of groups){
+    const list = Lib.tracks.filter(t => id === 'none' ? !MOOD_IDS.includes(t.mood) : t.mood === id);
+    if(!list.length) continue;
+    const name = id === 'none' ? '未分類' : MOODS[id].name;
+    const m3u = '#EXTM3U\n' + list.map(t => `#EXTINF:${Math.round((t.duration || 0) / 1000)},${t.artist ? t.artist + ' - ' : ''}${t.title}\n${guessFile(t)}`).join('\n') + '\n';
+    files.push({ name: `TAKIBIBA_${name}.m3u`, data: enc.encode(m3u) });
+  }
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '﻿' + ['ムード,曲名,アーティスト,BPM,強さ(%),ゆらぎ(%),長さ,ファイル名'].concat(Lib.tracks.map(t => {
+    const ax = t.feat ? Analyzer.axes(t.feat) : null;
+    return [MOOD_IDS.includes(t.mood) ? MOODS[t.mood].name : '未分類', t.title, t.artist, beatOk(t.feat) ? t.feat.bpm : '', ax ? Math.round(ax.size * 100) : '', ax ? Math.round(ax.flick * 100) : '', fmt(t.duration || 0), guessFile(t)].map(q).join(',');
+  })).join('\n');
+  files.push({ name: 'TAKIBIBA_曲の一覧.csv', data: enc.encode(csv) });
+  files.push({ name: 'はじめに読んでください.txt', data: enc.encode(
+`TAKIBIBA Radio ムードごとのプレイリスト
+
+■ 中身
+・TAKIBIBA_熾火.m3u など … ムードごとのプレイリスト（曲のファイル名の一覧）
+・TAKIBIBA_曲の一覧.csv … 全曲のムード・BPM・強さ・ゆらぎ（Excel / Numbers で開けます）
+
+■ DJソフト（djay Pro など）で使う手順
+1. .m3u のファイルを、曲のファイルが入っているフォルダと「同じフォルダ」に置きます。
+   （プレイリストにはファイル名だけが書いてあるので、同じ場所にないと曲が見つかりません）
+2. Macの「ミュージック」アプリで「ファイル」→「ライブラリ」→「プレイリストを読み込む」から .m3u を読み込みます。
+3. djay Pro の曲の一覧で「ミュージック」を開くと、TAKIBIBA_熾火 などのプレイリストが表示されます。
+
+ファイル名を変えた曲は見つからないので、取り込んだときと同じ名前のままにしておいてください。
+`) });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(makeZip(files)); a.download = 'TAKIBIBA_Radio_プレイリスト.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  status(`${files.length - 2}つのムードのプレイリストと曲の一覧を書き出しました`);
+});
+
 /* ========== カメラと炎の解析 ========== */
 const video = $('#video'), overlay = $('#overlay'), octx = overlay.getContext('2d');
 const AW = 96, AH = 72, N = AW * AH, FPS = 12, WIN = FPS * 3;
@@ -1282,15 +1467,41 @@ let sizeRef = 0.02, emaSize = 0, emaFlick = 0;
 const DECAY = Math.pow(0.5, 1 / (FPS * 300));   // 5分で半減
 const trail = [];
 
+/* カメラの選択（外付けUSBカメラ・iPhoneの連係カメラなど） */
+async function listCameras(){
+  try{
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('#camSel'), saved = LS.get('camId', '');
+    sel.innerHTML = '<option value="">自動（本体の背面カメラ）</option>' +
+      devs.map((d, i) => `<option value="${d.deviceId}">${escapeHtml(d.label || 'カメラ ' + (i + 1))}</option>`).join('');
+    sel.value = devs.some(d => d.deviceId === saved) ? saved : '';
+  }catch(e){}
+}
+$('#camSel').addEventListener('change', e => {
+  LS.set('camId', e.target.value);
+  if(stream){ stopCamera(); startCamera(); }
+});
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listCameras);
+listCameras();
 async function startCamera(){
   try{
-    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+    const camId = LS.get('camId', '');
+    const vc = { width:{ ideal:640 }, height:{ ideal:480 } };
+    if(camId) vc.deviceId = { exact: camId }; else vc.facingMode = { ideal:'environment' };
+    try{ stream = await navigator.mediaDevices.getUserMedia({ video: vc, audio:false }); }
+    catch(err){
+      if(!camId) throw err;
+      toast('選んだカメラが見つからないため、本体のカメラを使います');   // 外付けカメラを外したときなど
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:640 }, height:{ ideal:480 } }, audio:false });
+    }
+    listCameras();
     video.srcObject = stream; await video.play();
     video.onloadedmetadata = fitCam; fitCam();
     $('#camHint').style.display = 'none';
     $('#btnCam').textContent = 'カメラ停止'; $('#btnCam').classList.remove('primary');
     requestWake();
-    status('解析中…（三脚などで固定すると安定します）');
+    const tr = stream.getVideoTracks()[0];
+    status('解析中：' + (tr && tr.label ? tr.label : 'カメラ') + '（三脚などで固定すると安定します）');
   }catch(e){ toast('カメラを使えません: ' + e.message); }
 }
 function stopCamera(){
@@ -1459,7 +1670,7 @@ setInterval(tick, 1000 / FPS);
   drawMap(0, 0);
   applySourceUI();
   await Lib.load();
-  if(useLocal()){ if(!Lib.tracks.length) $('#settings').open = true; }
+  if(mode() !== 'spotify'){ if(!Lib.tracks.length) $('#settings').open = true; }
   else if(tok){ loadDevices(); pollPlayer(); }
   else $('#settings').open = true;
   if('serviceWorker' in navigator && window.isSecureContext){
