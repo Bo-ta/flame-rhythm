@@ -99,6 +99,21 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .grow .gt span{font-size:12px;color:var(--mute)}
 .grow .chip{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1.5px solid}
 .grow button{padding:10px 14px;font-size:14px}
+.ov{position:fixed;inset:0;z-index:50;display:none}
+.ov.show{display:flex}
+.big{flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5vh 5vw;color:#fff7ef;background:#1c1511;transition:background-color 1.2s}
+.big.pulse{animation:bvpulse 2.4s ease-in-out infinite}
+@keyframes bvpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.ovx{position:absolute;top:14px;right:14px;font-size:22px;padding:6px 14px;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.25);color:#fff7ef}
+.bv-now{font-size:clamp(15px,3.2vmin,40px);opacity:.85;max-width:90vw}
+.bv-mood{font-size:clamp(48px,17vmin,240px);font-weight:900;line-height:1.05;margin:1vh 0 3vh;letter-spacing:.02em}
+.bv-label{font-size:clamp(14px,3vmin,34px);opacity:.8;letter-spacing:.15em}
+.bv-song{font-size:clamp(28px,8.5vmin,120px);font-weight:800;line-height:1.2;max-width:92vw;word-break:break-word;margin-top:.5vh}
+.bv-meta{font-size:clamp(14px,3.2vmin,38px);opacity:.85;margin-top:1.2vh}
+.bv-mark{margin-top:3vh;font-size:clamp(16px,3.4vmin,36px);padding:.6em 1.6em;background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.4);color:#fff7ef}
+.dark{background:#000;cursor:none;align-items:center;justify-content:center}
+#dvHint{color:#3a3330;font-size:14px;opacity:0;transition:opacity .4s}
+#dvHint.on{opacity:1}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -144,6 +159,8 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnPause" class="playctl">一時停止</button>
       <button id="btnNext" class="playctl">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
+      <button id="btnBig">大きく表示</button>
+      <button id="btnDark">消灯</button>
     </div>
     <div class="status" id="status"></div>
     <div class="wake" id="wakeBox"><a class="wakebtn" href="spotify:" id="wakeLink">Spotifyアプリを開いて起こす</a><span>開いたらこの画面に戻ってください。自動で再開します</span></div>
@@ -240,7 +257,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
     <p class="note">フェードは、再生先が音量操作に対応している場合（Mac/PCの「このブラウザで再生」など）だけ効きます。iPhone/iPadのSpotifyアプリは外部からの音量操作を受け付けないため、その場合はフェードなしで切り替わります。</p>
 
     <h3>炎の検出</h3>
-    <div class="field"><span>使うカメラ</span><div><select id="camSel"><option value="">自動（本体の背面カメラ）</option></select>
+    <div class="field"><span>使うカメラ</span><div><div style="display:flex;gap:8px"><select id="camSel"><option value="">自動（本体の背面カメラ）</option></select><button id="btnCamList" style="flex:none">一覧を更新</button></div>
       <div class="note">USBのWebカメラや、Macで使うiPhone（連係カメラ）もここから選べます。一覧にカメラ名が出ないときは、一度「カメラ開始」を押して許可してから開き直してください。</div></div></div>
     <div class="field"><span>炎と判定する明るさ <b id="vSens"></b></span><input type="range" id="sens" min="120" max="240" step="5"></div>
     <div class="field"><span>ゆらぎの上限値 <b id="vFlickMax"></b></span><input type="range" id="flickMax" min="0.2" max="2" step="0.05"></div>
@@ -255,6 +272,16 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
   </div>
 </details>
 
+<div class="ov big" id="bigView">
+  <button class="ovx" id="bigClose" aria-label="閉じる">×</button>
+  <div class="bv-now" id="bvNow"></div>
+  <div class="bv-mood" id="bvMood">待機中</div>
+  <div class="bv-label" id="bvLabel"></div>
+  <div class="bv-song" id="bvSong"></div>
+  <div class="bv-meta" id="bvMeta"></div>
+  <button class="bv-mark" id="bvMark">かけた</button>
+</div>
+<div class="ov dark" id="darkView"><div id="dvHint">もう一度タップで戻ります</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1452,6 +1479,56 @@ $('#btnExport').addEventListener('click', () => {
   status(`${files.length - 2}つのムードのプレイリストと曲の一覧を書き出しました`);
 });
 
+/* ========== 大きく表示（離れていても一目で分かる案内） ========== */
+function darken(hex, k){ const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c * k); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+let bigOn = false;
+function renderBig(){
+  if(!bigOn) return;
+  const v = $('#bigView');
+  let change = null, cur = null, label = '', song = '', meta = '', nowText = '', mark = null;
+  if(isGuide()){
+    const g = guideTarget();
+    cur = playingMood || g.mood; change = g.change && playingMood ? g.mood : null;
+    const sug = Lib.tracks.length ? guideSuggest(g.mood)[0] : null;
+    if(Guide.cur) nowText = '今：' + Guide.cur.title;
+    if(sug){
+      label = 'おすすめ'; song = sug.title; mark = sug;
+      const cb = Guide.cur && beatOk(Guide.cur.feat) ? Guide.cur.feat.bpm : null;
+      meta = [sug.artist, beatOk(sug.feat) ? sug.feat.bpm + 'BPM' : '', cb && beatOk(sug.feat) ? 'テンポ差 ' + Math.round(bpmGap(cb, sug.feat.bpm)) + '%' : ''].filter(Boolean).join(' · ');
+    }
+  }else{
+    cur = playingMood || (stableMood && stableMood !== 'none' ? stableMood : null);
+    change = switchPlanned() ? pendingMood : null;
+    const np = $('#npTitle').textContent;
+    if(playerState && playerState.item) nowText = '今：' + np;
+    const nx = $('#nxTitle').textContent;
+    if(nx && nx !== '–' && nx !== '選曲中…'){ label = '次の曲'; song = nx; meta = $('#nxArtist').textContent; }
+  }
+  const m = change || cur;
+  $('#bvMood').textContent = change ? '→ ' + MOODS[change].name : (cur ? MOODS[cur].name : '待機中');
+  v.style.backgroundColor = darken(MOODS[m || 'none'].color, change ? 0.5 : 0.38);
+  v.classList.toggle('pulse', !!change);
+  $('#bvNow').textContent = nowText;
+  $('#bvLabel').textContent = label;
+  $('#bvSong').textContent = song;
+  $('#bvMeta').textContent = meta;
+  const b = $('#bvMark'); b.style.display = mark ? '' : 'none'; b.dataset.id = mark ? mark.id : '';
+}
+$('#btnBig').onclick = () => { bigOn = true; $('#bigView').classList.add('show'); renderBig(); requestWake(); };
+$('#bigClose').onclick = () => { bigOn = false; $('#bigView').classList.remove('show'); };
+$('#bvMark').onclick = () => { const t = Lib.tracks.find(x => x.id === $('#bvMark').dataset.id); if(t){ guideMark(t); renderBig(); } };
+setInterval(renderBig, 1000);
+
+/* ========== 消灯（カメラは動かしたまま、画面を真っ黒に） ========== */
+let darkTap = 0;
+$('#btnDark').onclick = () => { $('#darkView').classList.add('show'); requestWake(); if(!stream) toast('カメラが止まっています。消灯の前に「カメラ開始」を押してください'); };
+$('#darkView').addEventListener('click', () => {
+  const now = Date.now(), h = $('#dvHint');
+  if(now - darkTap < 2500){ $('#darkView').classList.remove('show'); h.classList.remove('on'); darkTap = 0; return; }
+  darkTap = now; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 2500);
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#darkView').classList.remove('show'); bigOn = false; $('#bigView').classList.remove('show'); } });
+
 /* ========== カメラと炎の解析 ========== */
 const video = $('#video'), overlay = $('#overlay'), octx = overlay.getContext('2d');
 const AW = 96, AH = 72, N = AW * AH, FPS = 12, WIN = FPS * 3;
@@ -1483,6 +1560,12 @@ $('#camSel').addEventListener('change', e => {
 });
 if(navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listCameras);
 listCameras();
+$('#btnCamList').addEventListener('click', async () => {
+  await listCameras();
+  const n = $('#camSel').options.length - 1;
+  toast(n + '台のカメラが見つかりました');
+});
+$('#settings').addEventListener('toggle', () => { if($('#settings').open) listCameras(); });
 async function startCamera(){
   try{
     const camId = LS.get('camId', '');
