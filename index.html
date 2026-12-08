@@ -114,6 +114,8 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .dark{background:#000;cursor:none;align-items:center;justify-content:center}
 #dvHint{color:#3a3330;font-size:14px;opacity:0;transition:opacity .4s}
 #dvHint.on{opacity:1}
+.offbtn{border-color:#7f1d1d;color:#fca5a5}
+.offbtn.armed{background:#7f1d1d;color:#fff;border-color:#ef4444}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -132,6 +134,52 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:12px;word-break:break-all}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a1f18;border:1px solid var(--accent);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;z-index:9}
 .toast.show{opacity:1}
+
+/* ===== DJコントローラー風 ===== */
+.card{background:linear-gradient(180deg,#221b17 0%,#1a1411 100%);border:1px solid #0c0907;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 18px rgba(0,0,0,.35)}
+.card.sub{background:#130e0b;box-shadow:inset 0 2px 6px rgba(0,0,0,.6);border-color:#0a0705}
+/* パッド（ボタン） */
+button{position:relative;background:linear-gradient(180deg,#332a25,#221b17);border:1px solid #0a0706;color:#e9ddd2;
+  border-radius:8px;padding:11px 16px 11px 28px;letter-spacing:.04em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 #0a0706,0 4px 8px rgba(0,0,0,.4);transition:transform .05s,box-shadow .05s,background .2s}
+button::before{content:"";position:absolute;left:11px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;
+  background:#3a2f29;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 0 #0a0706,0 2px 4px rgba(0,0,0,.4)}
+button.primary{background:linear-gradient(180deg,#3a2b20,#2a1e15);color:#ffd9b8;border-color:#0a0706}
+button.primary::before{background:#f97316;box-shadow:0 0 6px #f97316,0 0 12px rgba(249,115,22,.6)}
+button.on{background:linear-gradient(180deg,#1f2e22,#16211a);color:#c9f7d6;border-color:#0a0706}
+button.on::before{background:#22c55e;box-shadow:0 0 6px #22c55e,0 0 14px rgba(34,197,94,.7)}
+button.live::before{background:#ef4444;box-shadow:0 0 6px #ef4444,0 0 14px rgba(239,68,68,.7);animation:ledblink 1.6s ease-in-out infinite}
+@keyframes ledblink{50%{opacity:.35}}
+.offbtn{color:#fca5a5}
+.offbtn::before{background:#5b1717}
+.offbtn.armed{background:linear-gradient(180deg,#5b1414,#3b0d0d);color:#fff}
+.offbtn.armed::before{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:ledblink .4s linear infinite}
+.ovx::before,.bv-mark::before,.grow button::before,.lrow button::before,.upnext button::before{display:none}
+.ovx,.bv-mark,.grow button,.lrow button,.upnext button{padding-left:14px}
+.upnext button{padding-left:16px}
+/* 液晶風の選択欄・入力欄 */
+input[type=text],select{background:#0b0d0a;color:#f8c98a;border:1px solid #000;box-shadow:inset 0 2px 5px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.05);
+  font-family:"SF Mono",ui-monospace,Menlo,monospace;letter-spacing:.02em}
+.srcbar select{background:#0b0d0a;color:#f8c98a}
+/* フェーダー（スライダー） */
+input[type=range]{-webkit-appearance:none;appearance:none;height:34px;background:transparent;accent-color:auto}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#050403;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.06)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#050403;box-shadow:inset 0 1px 3px #000}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:30px;margin-top:-12px;border-radius:3px;border:1px solid #000;cursor:grab;
+  background:linear-gradient(90deg,#6b625c 0%,#cfc6bd 45%,#fff 50%,#cfc6bd 55%,#6b625c 100%);box-shadow:0 2px 4px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;border:1px solid #000;
+  background:linear-gradient(90deg,#6b625c 0%,#cfc6bd 45%,#fff 50%,#cfc6bd 55%,#6b625c 100%);box-shadow:0 2px 4px rgba(0,0,0,.6)}
+/* LEDの段階メーター */
+.bar{height:12px;background:#0a0706;border-radius:2px;box-shadow:inset 0 1px 3px #000;padding:2px}
+.bar i{height:100%;border-radius:1px;background:linear-gradient(90deg,#16a34a 0%,#84cc16 45%,#facc15 70%,#f97316 85%,#ef4444 100%);background-size:calc(100% / var(--w, 1)) 100%;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);transition:width .15s}
+/* 回転つまみ */
+.knob{display:flex;align-items:center;gap:14px}
+.knob svg{width:64px;height:64px;flex:none;cursor:ns-resize;touch-action:none;outline:none}
+.knob svg:focus-visible{filter:drop-shadow(0 0 4px #f97316)}
+.knob .kv{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;background:#0b0d0a;padding:4px 10px;border-radius:4px;box-shadow:inset 0 2px 4px #000;font-size:13px}
+.knob .kh{font-size:11px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -157,6 +205,7 @@ code{background:#120d0a;border:1px solid var(--line);border-radius:6px;padding:2
       <button id="btnAuto" class="playctl">自動選曲 OFF</button>
       <button id="btnPlayNow" class="playctl">このムードで今すぐ再生</button>
       <button id="btnPause" class="playctl">一時停止</button>
+      <button id="btnOff" class="offbtn">鎮火</button>
       <button id="btnNext" class="playctl">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
       <button id="btnBig">大きく表示</button>
@@ -1267,6 +1316,16 @@ const Local = {
     await d.a.play(); this.playing = true; this.sync(); return true;
   },
   stop(){ this.decks.forEach(d => d.a.pause()); this.playing = false; this.track = null; this.upNext = null; },
+  async fadeOutStop(sec){   // ゆっくり音を下げてから止める
+    const d = this.decks[this.cur];
+    if(this.ctx && d && this.playing){
+      const now = this.ctx.currentTime;
+      d.g.gain.cancelScheduledValues(now); d.g.gain.setValueAtTime(d.g.gain.value, now); d.g.gain.linearRampToValueAtTime(0, now + sec);
+      await sleep(sec * 1000 + 150);
+    }
+    this.stop();
+    if(this.ctx) this.decks.forEach(x => { x.g.gain.cancelScheduledValues(this.ctx.currentTime); x.g.gain.setValueAtTime(1, this.ctx.currentTime); });
+  },
   seek(ms){ const d = this.decks[this.cur]; if(d && d.isTrack){ d.a.currentTime = ms / 1000; this.sync(); } },
   item(t, dur){ return { id: t.id, uri: 'local:' + t.id, name: t.title, artists: t.artist ? [{ name: t.artist }] : [], duration_ms: dur || t.duration || 0, album: { images: [{ url: LOGO_URL }] } }; },
   sync(){
@@ -1479,6 +1538,82 @@ $('#btnExport').addEventListener('click', () => {
   status(`${files.length - 2}つのムードのプレイリストと曲の一覧を書き出しました`);
 });
 
+
+/* ========== 回転つまみ（DJコントローラー風） ========== */
+function makeKnob(id){
+  const r = $('#' + id); if(!r) return;
+  const min = +r.min, max = +r.max, step = +r.step || 1;
+  const P = (a, rad) => [32 + rad * Math.cos(a * Math.PI / 180), 32 + rad * Math.sin(a * Math.PI / 180)];
+  const arc = (a0, a1, rad) => { const [x0, y0] = P(a0, rad), [x1, y1] = P(a1, rad); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${rad} ${rad} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+  const wrap = document.createElement('div'); wrap.className = 'knob';
+  wrap.innerHTML = `<svg viewBox="0 0 64 64" tabindex="0" role="slider" aria-valuemin="${min}" aria-valuemax="${max}">
+    <defs><radialGradient id="kg-${id}" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#5a504a"/><stop offset="60%" stop-color="#2a2320"/><stop offset="100%" stop-color="#151110"/></radialGradient></defs>
+    <path d="${arc(135, 405, 28)}" fill="none" stroke="#050403" stroke-width="5" stroke-linecap="round"/>
+    <path class="kval" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px rgba(249,115,22,.8))"/>
+    <circle cx="32" cy="32" r="20" fill="url(#kg-${id})" stroke="#000" stroke-width="1"/>
+    <circle cx="32" cy="32" r="16" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+    <line class="kptr" x1="32" y1="32" x2="32" y2="15" stroke="#fff7ef" stroke-width="3" stroke-linecap="round"/>
+  </svg><span class="kh">上下にドラッグ</span>`;
+  r.style.display = 'none'; r.parentNode.insertBefore(wrap, r);
+  const svg = wrap.querySelector('svg'), val = wrap.querySelector('.kval'), ptr = wrap.querySelector('.kptr');
+  const draw = () => {
+    const f = (+r.value - min) / (max - min), a = 135 + 270 * f;
+    val.setAttribute('d', f > 0.003 ? arc(135, a, 28) : '');
+    ptr.setAttribute('transform', `rotate(${a + 90} 32 32)`);
+    svg.setAttribute('aria-valuenow', r.value);
+  };
+  const set = v => { v = Math.round(Math.min(max, Math.max(min, v)) / step) * step; v = +v.toFixed(4); if(v !== +r.value){ r.value = v; r.dispatchEvent(new Event('input')); } draw(); };
+  let drag = null;
+  svg.addEventListener('pointerdown', e => { drag = { y: e.clientY, v: +r.value }; svg.setPointerCapture(e.pointerId); svg.focus(); });
+  svg.addEventListener('pointermove', e => { if(drag) set(drag.v + (drag.y - e.clientY) / 160 * (max - min)); });
+  svg.addEventListener('pointerup', () => { drag = null; });
+  svg.addEventListener('wheel', e => { e.preventDefault(); set(+r.value - Math.sign(e.deltaY) * step); }, { passive: false });
+  svg.addEventListener('keydown', e => {
+    if(e.key === 'ArrowUp' || e.key === 'ArrowRight'){ e.preventDefault(); set(+r.value + step); }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowLeft'){ e.preventDefault(); set(+r.value - step); }
+  });
+  draw();
+}
+['sens', 'flickMax'].forEach(makeKnob);
+
+/* ========== 鎮火（焚き火の終わり：音楽・無音の曲・自動選曲・カメラをすべて止める） ========== */
+let offArm = 0;
+$('#btnOff').onclick = async () => {
+  const b = $('#btnOff');
+  if(Date.now() - offArm > 3000){   // 間違えて押さないように、3秒以内にもう一度押したときだけ実行
+    offArm = Date.now(); b.textContent = 'もう一度押すと鎮火'; b.classList.add('armed');
+    setTimeout(() => { if(offArm && Date.now() - offArm >= 2900){ b.textContent = '鎮火'; b.classList.remove('armed'); offArm = 0; } }, 3000);
+    return;
+  }
+  offArm = 0; b.textContent = '鎮火'; b.classList.remove('armed'); b.disabled = true;
+  try{ await extinguish(); }finally{ b.disabled = false; }
+};
+async function extinguish(){
+  autoOn = false; const ba = $('#btnAuto'); ba.textContent = '自動選曲 OFF'; ba.classList.remove('on');
+  pendingMood = null; nextPick = null;
+  status('鎮火中…（音をゆっくり下げています）');
+  if(useLocal()) await Local.fadeOutStop(3);
+  else if(mode() === 'spotify' && tok){
+    try{
+      try{ playerState = await api('GET', '/me/player'); }catch(e){}
+      const pd = playerState && playerState.device, dev = selectedDevice() || lastDeviceId;
+      const canFade = settings.fade && playerState && playerState.is_playing && pd && pd.supports_volume && pd.volume_percent > 0;
+      if(canFade){ try{ await fadeTo(pd.volume_percent, 0, dev, 3000); }catch(e){} }
+      try{ await api('PUT', '/me/player/pause' + devQ('?')); }catch(e){ if(e.status !== 403) throw e; }
+      if(softPause){ api('PUT', `/me/player/repeat?state=${softPause.repeat}` + devQ('&')).catch(() => {}); softPause = null; }   // 無音の曲も止めて、リピートを元に戻す
+      if(canFade) api('PUT', `/me/player/volume?volume_percent=${pd.volume_percent}` + devQ('&')).catch(() => {});   // 次に使うときのために音量を戻す（止まっているので鳴らない）
+    }catch(e){ toast('Spotifyを止められませんでした：' + e.message); }
+  }
+  Guide.cur = null; playingMood = null; playerState = null; queueNext = null; userPaused = true;
+  updatePauseBtn(false); showWake(false);
+  $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
+  renderNowGenre(); renderNext();
+  if(stream) stopCamera();
+  try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock = null;
+  bigOn = false; $('#bigView').classList.remove('show'); $('#darkView').classList.remove('show');
+  status('鎮火しました。音楽とカメラを止めました。おつかれさまでした');
+}
+
 /* ========== 大きく表示（離れていても一目で分かる案内） ========== */
 function darken(hex, k){ const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c * k); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 let bigOn = false;
@@ -1581,7 +1716,7 @@ async function startCamera(){
     video.srcObject = stream; await video.play();
     video.onloadedmetadata = fitCam; fitCam();
     $('#camHint').style.display = 'none';
-    $('#btnCam').textContent = 'カメラ停止'; $('#btnCam').classList.remove('primary');
+    $('#btnCam').textContent = 'カメラ停止'; $('#btnCam').classList.remove('primary'); $('#btnCam').classList.add('live');
     requestWake();
     const tr = stream.getVideoTracks()[0];
     status('解析中：' + (tr && tr.label ? tr.label : 'カメラ') + '（三脚などで固定すると安定します）');
@@ -1591,7 +1726,7 @@ function stopCamera(){
   if(stream) stream.getTracks().forEach(t => t.stop());
   stream = null; video.srcObject = null;
   $('#camHint').style.display = 'flex';
-  $('#btnCam').textContent = 'カメラ開始'; $('#btnCam').classList.add('primary');
+  $('#btnCam').textContent = 'カメラ開始'; $('#btnCam').classList.add('primary'); $('#btnCam').classList.remove('live');
   octx.clearRect(0, 0, overlay.width, overlay.height);
 }
 function fitCam(){
@@ -1739,8 +1874,8 @@ function tick(){
     sizeN = Math.min(1, emaSize); flickN = Math.min(1, emaFlick); raw = size;
     drawOverlay();
   }else return;
-  $('#bSize').style.width = (sizeN * 100) + '%'; $('#vSize').textContent = Math.round(sizeN * 100) + '%';
-  $('#bFlick').style.width = (flickN * 100) + '%'; $('#vFlick').textContent = Math.round(flickN * 100) + '%';
+  $('#bSize').style.width = (sizeN * 100) + '%'; $('#bSize').style.setProperty('--w', Math.max(sizeN, 0.01)); $('#vSize').textContent = Math.round(sizeN * 100) + '%';
+  $('#bFlick').style.width = (flickN * 100) + '%'; $('#bFlick').style.setProperty('--w', Math.max(flickN, 0.01)); $('#vFlick').textContent = Math.round(flickN * 100) + '%';
   if(settings.sim || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
   drawMap(flickN, sizeN);
 }
