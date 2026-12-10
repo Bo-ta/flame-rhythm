@@ -132,6 +132,11 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .batt .cell i{display:block;height:100%;border-radius:1px;background:#22c55e}
 .batt.low{color:#fca5a5}
 .batt.low .cell i{background:#ef4444}
+.libtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 8px;font-size:12px;color:var(--mute)}
+.libtools label{display:flex;align-items:center;gap:6px}
+.libtools select{width:auto;padding:7px 8px;font-size:13px}
+.libtools input{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
+.lhead{font-size:13px;font-weight:800;padding:12px 0 4px;letter-spacing:.08em}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -288,6 +293,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
     <div class="row"><label class="filebtn">曲を取り込む<input type="file" id="impFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac" multiple hidden></label><button id="btnAutoSort">全曲を自動で振り分け直す</button><button id="btnExport">ムードごとのプレイリストを書き出す</button><button id="btnLibClear">全部消す</button></div>
     <p class="note">「自動で判定」は、曲のテンポ・音の強さ・リズムの細かさを解析して、炎のマップと同じ考え方でムードを決めます（静かでゆっくり→熾火、静かで刻みが速い→パチパチ、厚みがあってゆったり→安定燃焼、強くて速い→燃え盛り）。雰囲気までは分からないので、違うと思った曲は一覧で直してください。1曲あたり数秒かかります。</p>
     <div class="libsum" id="libSum"></div>
+    <div class="libtools">
+      <label>並べ替え <select id="libSort">
+        <option value="added">取り込んだ順</option><option value="mood">ムード順</option><option value="artist">アーティスト順</option>
+        <option value="title">曲名順</option><option value="bpm">テンポ（BPM）順</option><option value="size">強さ順</option><option value="flick">ゆらぎ順</option></select></label>
+      <label>表示 <select id="libFilter"></select></label>
+      <input type="text" id="libSearch" placeholder="曲名・アーティストで探す">
+    </div>
     <div id="libList"></div>
     <p class="note" id="libUsage"></p>
     </div>
@@ -1051,14 +1063,47 @@ function renderLib(){
   const cnt = id => Lib.tracks.filter(t => t.mood === id).length;
   $('#libSum').innerHTML = MOOD_IDS.map(id => `<span style="color:${MOODS[id].color}">${MOODS[id].name} ${cnt(id)}曲</span>`).join('') +
     `<span style="color:var(--mute)">未分類 ${Lib.tracks.filter(t => !MOOD_IDS.includes(t.mood)).length}曲</span>`;
-  $('#libList').innerHTML = Lib.tracks.map(t => `<div class="lrow" data-id="${t.id}">
+  // 表示（ムードで絞り込み）の選択肢
+  const fsel = $('#libFilter'), fval = LS.get('libFilter', 'all');
+  fsel.innerHTML = '<option value="all">すべて</option>' + MOOD_IDS.map(id => `<option value="${id}">${MOODS[id].name}だけ</option>`).join('') + '<option value="none">未分類だけ</option>';
+  fsel.value = fval;
+  const sort = LS.get('libSort', 'added'); $('#libSort').value = sort;
+  const q = ($('#libSearch').value || '').trim().toLowerCase();
+  const moodKey = t => MOOD_IDS.includes(t.mood) ? MOOD_IDS.indexOf(t.mood) : 9;
+  const ax = t => t.feat ? Analyzer.axes(t.feat) : { size: -1, flick: -1 };
+  const bpmOf = t => t.feat && (t.feat.clarity ?? 1) >= 0.5 ? t.feat.bpm : 999;
+  const ja = (a, b) => (a || '').localeCompare(b || '', 'ja');
+  const cmp = {
+    added: (a, b) => a.added - b.added,
+    mood: (a, b) => moodKey(a) - moodKey(b) || ja(a.artist, b.artist) || ja(a.title, b.title),
+    artist: (a, b) => ja(a.artist || '~', b.artist || '~') || ja(a.title, b.title),
+    title: (a, b) => ja(a.title, b.title),
+    bpm: (a, b) => bpmOf(a) - bpmOf(b) || ja(a.title, b.title),
+    size: (a, b) => ax(b).size - ax(a).size,
+    flick: (a, b) => ax(b).flick - ax(a).flick
+  }[sort] || ((a, b) => a.added - b.added);
+  let list = Lib.tracks.filter(t => fval === 'all' ? true : fval === 'none' ? !MOOD_IDS.includes(t.mood) : t.mood === fval);
+  if(q) list = list.filter(t => ((t.title || '') + ' ' + (t.artist || '')).toLowerCase().includes(q));
+  list = [...list].sort(cmp);
+  // ムード順・アーティスト順のときは見出しを入れる
+  let last = null;
+  const head = t => sort === 'mood' ? (MOOD_IDS.includes(t.mood) ? MOODS[t.mood].name : '未分類') : sort === 'artist' ? (t.artist || '（アーティスト名なし）') : null;
+  const color = t => sort === 'mood' && MOOD_IDS.includes(t.mood) ? MOODS[t.mood].color : 'var(--mute)';
+  $('#libList').innerHTML = list.map(t => {
+    const h = head(t); let hh = '';
+    if(h !== null && h !== last){ hh = `<div class="lhead" style="color:${color(t)}">${escapeHtml(h)}</div>`; last = h; }
+    return hh + `<div class="lrow" data-id="${t.id}">
       <div class="lt"><b>${escapeHtml(t.title)}</b><span>${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${fmt(t.duration || 0)}${t.feat ? ` · ${(t.feat.clarity ?? 1) >= 0.5 ? t.feat.bpm + 'BPM' : '拍ゆるやか'}・強さ${Math.round(Analyzer.axes(t.feat).size * 100)}%・ゆらぎ${Math.round(Analyzer.axes(t.feat).flick * 100)}%` : ''}${t.autoMood ? ' · 自動判定' : ''}</span></div>
-      <select data-mood>${moodOptions(t.mood)}</select><button data-play>試聴</button><button data-del>削除</button></div>`).join('')
-    || '<p class="note">まだ曲がありません。「曲を取り込む」から追加してください。</p>';
+      <select data-mood>${moodOptions(t.mood)}</select><button data-play>試聴</button><button data-del>削除</button></div>`;
+  }).join('')
+    || (Lib.tracks.length ? '<p class="note">条件に合う曲がありません。</p>' : '<p class="note">まだ曲がありません。「曲を取り込む」から追加してください。</p>');
   if(navigator.storage && navigator.storage.estimate){
-    navigator.storage.estimate().then(e => { $('#libUsage').textContent = `保存している曲：${Lib.tracks.length}曲（このアプリの使用量 約${Math.round((e.usage || 0) / 1048576)}MB）`; }).catch(() => {});
+    navigator.storage.estimate().then(e => { $('#libUsage').textContent = `保存している曲：${Lib.tracks.length}曲（表示中 ${list.length}曲・このアプリの使用量 約${Math.round((e.usage || 0) / 1048576)}MB）`; }).catch(() => {});
   }
 }
+$('#libSort').addEventListener('change', e => { LS.set('libSort', e.target.value); renderLib(); });
+$('#libFilter').addEventListener('change', e => { LS.set('libFilter', e.target.value); renderLib(); });
+$('#libSearch').addEventListener('input', () => renderLib());
 function probeDuration(blob){
   return new Promise(res => {
     const a = new Audio(); const u = URL.createObjectURL(blob);
