@@ -293,8 +293,8 @@ body.djmode .mood .dot{width:34px;height:34px}
 body.djmode .mood .name{font-size:22px}
 body.djmode .mood .sub{font-size:10px}
 body.djmode .meter{margin-top:6px}
-body.djmode .tune{margin-top:6px;grid-template-columns:minmax(110px,128px) 1fr;gap:12px}
-body.djmode .tune .map{max-width:128px}
+body.djmode .tune{margin-top:8px;grid-template-columns:minmax(170px,210px) 1fr;gap:16px}
+body.djmode .tune .map{max-width:210px}
 body.djmode .knobs{gap:6px}
 body.djmode .knob svg{width:42px;height:42px}
 body.djmode .kn{display:none}
@@ -2563,12 +2563,12 @@ function drawMap(x, y){
     const [cx, cy] = cells[id];
     c.fillStyle = MOODS[id].color + (id === stableMood ? '55' : '1f');
     c.fillRect(cx + 2, cy + 2, h - 4, h - 4);
-    c.fillStyle = 'rgba(243,233,223,.75)'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
-    c.fillText(MOODS[id].name, cx + h / 2, cy + h / 2 + 5);
+    c.fillStyle = id === stableMood ? '#fff7ed' : 'rgba(243,233,223,.8)'; c.font = `bold ${Math.round(S * 0.085)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(MOODS[id].name, cx + h / 2, cy + h / 2);
   }
-  c.fillStyle = '#a8968a'; c.font = '11px sans-serif';
-  c.textAlign = 'left'; c.fillText('ゆらぎ →', 6, S - 6);
-  c.save(); c.translate(12, S - 70); c.rotate(-Math.PI / 2); c.fillText('大きさ →', 0, 0); c.restore();
+  c.textBaseline = 'alphabetic'; c.fillStyle = '#a8968a'; c.font = `${Math.round(S * 0.045)}px sans-serif`;
+  c.textAlign = 'left'; c.fillText('ゆらぎ →', 8, S - 8);
+  c.save(); c.translate(S * 0.055, S * 0.75); c.rotate(-Math.PI / 2); c.fillText('大きさ →', 0, 0); c.restore();
   trail.push([x, y]); if(trail.length > 60) trail.shift();
   trail.forEach(([tx, ty], i) => { c.fillStyle = `rgba(253,224,71,${i / trail.length * 0.5})`; c.beginPath(); c.arc(tx * S, (1 - ty) * S, 3, 0, Math.PI * 2); c.fill(); });
   c.fillStyle = '#fde047'; c.shadowColor = '#f97316'; c.shadowBlur = 16;
