@@ -234,6 +234,12 @@ body.djmode .nowcard, body.djmode .nextcard{display:none}
 @media (max-width:899px){body.djmode .djconsole{grid-template-columns:1fr}}
 .deck{background:#130e0b;border:1px solid #0a0705;border-radius:12px;padding:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .deck.live{box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 0 1px rgba(249,115,22,.5)}
+.djconsole.attract .dplay::before{animation:attractLed .3s steps(1) infinite}
+.djconsole.attract #deck1 .dplay::before{animation-delay:.15s}
+.djconsole.attract .deck{animation:attractDeck 1.2s steps(1) infinite}
+.djconsole.attract #deck1{animation-delay:.6s}
+@keyframes attractLed{0%{background:#22c55e;box-shadow:0 0 6px #22c55e,0 0 14px rgba(34,197,94,.7)}50%{background:#2a2320;box-shadow:none}}
+@keyframes attractDeck{0%{box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 0 1px rgba(249,115,22,.6)}50%{box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}}
 .dhead{display:flex;align-items:center;gap:10px}
 .dlabel{font-size:22px;font-weight:900;color:#f97316;width:28px;text-align:center}
 .dtt{flex:1;min-width:0}
@@ -346,6 +352,7 @@ body.djmode .mixer .mlabel{display:none}
       <button id="btnOff" class="offbtn">鎮火</button>
       <button id="btnNext" class="playctl">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
+      <button id="btnReset" class="offbtn" title="音楽・カメラ・デモを止めて、開いたときの画面に戻します（解析範囲と設定はそのまま）">リセット</button>
       <button id="btnBig">大きく表示</button>
       <button id="btnPip">小窓</button>
       <button id="btnDemo">デモ</button>
@@ -1788,6 +1795,7 @@ function makeKnob(id){
     <line class="kptr" x1="32" y1="32" x2="32" y2="15" stroke="#fff7ef" stroke-width="3" stroke-linecap="round"/>
   </svg><span class="kh">上下にドラッグ</span>`;
   r.style.display = 'none'; r.parentNode.insertBefore(wrap, r);
+  r.addEventListener('input', () => draw());   // プログラムから値を戻したときも、つまみの見た目を合わせる
   const svg = wrap.querySelector('svg'), val = wrap.querySelector('.kval'), ptr = wrap.querySelector('.kptr');
   const draw = () => {
     const f = (+r.value - min) / (max - min), a = 135 + 270 * f;
@@ -1993,6 +2001,8 @@ const DJ = {
   },
   render(){
     if(!this.built || !isDJ()) return;
+    // 両方のデッキが空のときは「待ち受け」：PLAYのランプとデッキの枠をピカピカ光らせる
+    $('#djConsole').classList.toggle('attract', !this.loaded[0] && !this.loaded[1] && !Local.playing);
     for(let i = 0; i < 2; i++){
       const el = $('#deck' + i), t = this.loaded[i], d = Local.decks[i];
       el.querySelector('.dtitle').textContent = t ? t.title : '曲が入っていません';
@@ -2000,7 +2010,7 @@ const DJ = {
       const m = el.querySelector('.dmood');
       if(t && MOOD_IDS.includes(t.mood)){ m.textContent = MOODS[t.mood].name; m.style.color = MOODS[t.mood].color; m.style.borderColor = MOODS[t.mood].color; }
       else { m.textContent = t ? '未分類' : '—'; m.style.color = ''; m.style.borderColor = ''; }
-      const playing = d && d.isTrack && !d.a.paused;
+      const playing = !!(d && d.isTrack && !d.a.paused);
       el.querySelector('.dplay').textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
       el.querySelector('.dplay').classList.toggle('on', playing);
       el.classList.toggle('live', Local.cur === i && playing);
@@ -2145,6 +2155,26 @@ async function extinguish(){
   bigOn = false; BV.bigView.classList.remove('show'); $('#darkView').classList.remove('show');
   status('鎮火しました。音楽とカメラを止めました。おつかれさまでした');
 }
+
+/* ========== リセット（開いたときの画面に戻す。解析範囲と設定はそのまま） ========== */
+let resetArm = 0;
+$('#btnReset').onclick = async () => {
+  const b = $('#btnReset');
+  if(Date.now() - resetArm > 3000){   // 間違えて押さないように、3秒以内にもう一度押したときだけ実行
+    resetArm = Date.now(); b.textContent = 'もう一度押す'; b.classList.add('armed');
+    setTimeout(() => { if(resetArm && Date.now() - resetArm >= 2900){ b.textContent = 'リセット'; b.classList.remove('armed'); resetArm = 0; } }, 3000);
+    return;
+  }
+  resetArm = 0; b.textContent = 'リセット'; b.classList.remove('armed'); b.disabled = true;
+  try{
+    if(Demo.on) stopDemo('', true); else if(stream) stopCamera();
+    if(pipWin){ try{ pipWin.close(); }catch(e){} }
+    bigOn = false; BV.bigView.classList.remove('show'); $('#darkView').classList.remove('show');
+    if(mode() === 'spotify' && tok && playingMood){ try{ await api('PUT', '/me/player/pause' + devQ('?')); }catch(e){} if(softPause){ api('PUT', `/me/player/repeat?state=${softPause.repeat}` + devQ('&')).catch(() => {}); softPause = null; } }
+    await resetToStart(1.5);
+    status('リセットしました。開いたときの画面に戻しました');
+  }finally{ b.disabled = false; }
+};
 
 /* ========== 大きく表示（離れていても一目で分かる案内） ========== */
 function darken(hex, k){ const n = parseInt(hex.slice(1), 16); const f = c => Math.round(c * k); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
@@ -2338,8 +2368,9 @@ function demoFrame(now){
   Demo.raf = requestAnimationFrame(demoFrame);
 }
 async function startDemo(file){
-  if(Demo.on) stopDemo('');
+  if(Demo.on) stopDemo('', true);
   if(stream) stopCamera();
+  await resetToStart(0);   // 前の曲やムードの状態を消してから始める（2回目でも最初のムードから曲が流れるように）
   Fire.init(); Fire.parts = []; Fire.sparks = [];
   Demo.saved = { hold: settings.hold, minPlay: settings.minPlay, switchMode: settings.switchMode, showMask: settings.showMask };
   window.__demoSaved = Demo.saved;
@@ -2366,7 +2397,48 @@ async function startDemo(file){
   Demo.raf = requestAnimationFrame(demoFrame);
   status(Demo.scripted ? 'デモ中：5分の台本で炎の様子が変わり、それに合わせて曲が切り替わります' : 'デモ中：焚き火の動画を読み取っています');
 }
-function stopDemo(msg){
+/* 開いたときの状態に戻す（音を止めて、デッキを空にし、ムード判定もやり直す） */
+let resetGen = 0;
+async function resetToStart(fadeSec){
+  const gen = ++resetGen;
+  autoOn = false; const ba = $('#btnAuto'); ba.textContent = '自動選曲 OFF'; ba.classList.remove('on');
+  pendingMood = null; nextPick = null;
+  if(Local.ctx && Local.playing && fadeSec > 0){   // 全体の音量をゆっくり下げてから止める
+    const m = Local.master.gain, now = Local.ctx.currentTime;
+    m.cancelScheduledValues(now); m.setValueAtTime(m.value, now); m.linearRampToValueAtTime(0, now + fadeSec);
+    await sleep(fadeSec * 1000 + 100);
+    if(gen !== resetGen) return;   // 途中で別の操作が始まったら、そちらに任せる
+  }
+  if(Local.ctx){
+    Local.decks.forEach(d => {
+      d.a.pause(); d.a.playbackRate = 1;
+      if(d.isTrack){ d.a.removeAttribute('src'); d.a.load(); if(d.url){ URL.revokeObjectURL(d.url); d.url = null; } d.isTrack = false; }
+      d.g.gain.cancelScheduledValues(Local.ctx.currentTime); d.g.gain.setValueAtTime(1, Local.ctx.currentTime);
+    });
+    const m = Local.master.gain; m.cancelScheduledValues(Local.ctx.currentTime);
+    m.setValueAtTime(isDJ() && $('#djMaster') ? +$('#djMaster').value : 1, Local.ctx.currentTime);
+  }
+  Local.playing = false; Local.track = null; Local.upNext = null; Local.cur = 0; Local.xfading = false; Local.advancing = false;
+  if(DJ.built){
+    DJ.mixing = false; DJ.loaded = [null, null]; DJ.setXf(0);
+    for(let i = 0; i < 2; i++){
+      DJ.setTempo(i, 0);
+      ['hi', 'mid', 'low', 'flt'].forEach(k => { const r = $(`#dj${i}${k}`); if(r && +r.value !== 0){ r.value = 0; r.dispatchEvent(new Event('input')); } });
+      const v = $('#deck' + i + ' [data-act=vol]'); if(v && +v.value !== 1){ v.value = 1; v.dispatchEvent(new Event('input')); }
+    }
+    const ds = $('#djState'); if(ds) ds.textContent = '';
+  }
+  Guide.cur = null; playingMood = null; playerState = null; userPaused = false; switching = false; lastSwitchAt = 0;
+  stableMood = null; candidate = 'none'; candSince = Date.now(); trail.length = 0;
+  $('#moodName').textContent = '待機中'; $('#moodEn').textContent = 'WAITING'; $('#moodCand').textContent = ''; $('#moodDot').style.color = 'var(--none)';
+  $('#btnPause').textContent = '一時停止'; showWake(false);
+  $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
+  ['Size', 'Flick'].forEach(k => { $('#b' + k).style.width = '0%'; $('#b' + k).style.setProperty('--w', 0.01); $('#v' + k).textContent = '–'; });   // メーターとマップも空に
+  emaSize = 0; emaFlick = 0; resetRef(); drawMap(0, 0); trail.length = 0;
+  renderNowGenre(); renderNext();
+  if(DJ.built){ DJ.render(); renderDJLib(); for(let i = 0; i < 2; i++){ const t = $('#deck' + i + ' .dtv'); if(t) t.textContent = '±0.0%'; } }
+}
+function stopDemo(msg, keep){
   if(!Demo.on) return;
   Demo.on = false; cancelAnimationFrame(Demo.raf);
   if(Demo.saved){ Object.assign(settings, Demo.saved); Demo.saved = null; window.__demoSaved = null; }
@@ -2374,7 +2446,8 @@ function stopDemo(msg){
   stopCamera();
   document.body.classList.remove('demo');
   $('#demoCap').textContent = $('#demoCap2').textContent = '';
-  if(msg !== '') status(msg || 'デモを終了しました');
+  if(!keep) resetToStart(1.5);   // デモで流した曲も止めて、開いたときの画面に戻す
+  if(msg !== '') status(msg || 'デモを終了しました（最初の画面に戻しました）');
 }
 $('#btnDemo').onclick = () => Demo.on ? stopDemo() : startDemo(null);
 $('#demoStop').onclick = () => stopDemo();
