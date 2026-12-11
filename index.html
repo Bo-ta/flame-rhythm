@@ -137,7 +137,22 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .libtools select{width:auto;padding:7px 8px;font-size:13px}
 .libtools input{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
 .lhead{font-size:13px;font-weight:800;padding:12px 0 4px;letter-spacing:.08em}
-.demoTag,.demoCap,.demobar,.demoCap2{display:none}
+.demoTag,.demoCap,.demobar,.demoCap2,.demomenu{display:none}
+body.dm-open .demomenu{display:block;margin-top:10px;padding:12px;background:#130e0b;border:1px solid #0a0705;border-radius:10px;font-size:13px;color:var(--mute)}
+body.djmode.dm-open main > section.card:first-of-type .demomenu{grid-column:2;margin-top:8px;padding:10px}
+.dmkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dmkinds button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px 8px 22px;text-align:left;line-height:1.3}
+.dmkinds button small{font-size:10px;font-weight:500;color:var(--mute);letter-spacing:0;white-space:normal}
+.dmkinds button.on small{color:#cfe9d6}
+.dmopts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+.dmopts label{display:flex;align-items:center;gap:6px}
+.dmopts select{width:auto;padding:5px 8px;font-size:12px}
+.dmnote{margin:8px 0 0;font-size:11px;line-height:1.55}
+.dmbtns{display:flex;gap:8px;margin-top:8px}
+.dmbtns button{padding:7px 18px 7px 26px}
+.dkind{font-weight:800;color:#fca5a5;letter-spacing:.05em}
+body.demo:not(.demo-short) .dloop,body.demo:not(.demo-short) .dfile{display:none}
+body.demo .demoCap:empty{display:none}
 body.demo.djmode .cam .demoCap{display:none}
 body.demo.djmode .demoCap2{display:block;grid-column:2;margin-top:8px;padding:7px 12px;border-left:3px solid #ef4444;background:rgba(0,0,0,.25);border-radius:0 8px 8px 0;color:#fff7ef;font-size:clamp(13px,1.15vw,17px);font-weight:800;line-height:1.5}
 body.demo.djmode main > section.card:first-of-type .demobar{grid-column:2;margin-top:6px;padding:0;background:none;border:none;gap:8px;font-size:11px}
@@ -340,7 +355,7 @@ body.djmode .mixer .mlabel{display:none}
     <div class="cam" id="cam">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
-      <div class="demoTag">DEMO</div>
+      <div class="demoTag" id="demoTag">DEMO</div>
       <div class="demoCap" id="demoCap"></div>
       <div class="hint" id="camHint">「カメラ開始」を押して焚き火に向けてください<br>ドラッグで解析範囲を指定できます</div>
     </div>
@@ -359,10 +374,23 @@ body.djmode .mixer .mlabel{display:none}
       <button id="btnDark">消灯</button>
     </div>
     <div class="demoCap2" id="demoCap2"></div>
+    <div class="demomenu" id="demoMenu">
+      <div class="dmkinds">
+        <button data-kind="short"><b>ショート</b><small>5分・説明付き</small></button>
+        <button data-kind="long"><b>ロング</b><small>説明なし・自然な変化</small></button>
+        <button data-kind="practice"><b>プラクティス</b><small>djay練習・ランダム</small></button>
+      </div>
+      <div class="dmopts">
+        <label id="dmTimeRow">時間 <select id="dmTime"><option value="0">制限なし</option><option value="15">15分</option><option value="30">30分</option><option value="45">45分</option><option value="60">60分</option><option value="90">90分</option><option value="120">2時間</option><option value="180">3時間</option></select></label>
+        <label id="dmGapRow">変化の間隔 <select id="dmGap"><option value="short">短め（1〜3分）</option><option value="mid">普通（2〜5分）</option><option value="long">長め（4〜8分）</option></select></label>
+      </div>
+      <p class="dmnote" id="dmNote"></p>
+      <div class="dmbtns"><button id="dmStart" class="primary">スタート</button><button id="dmCancel">閉じる</button></div>
+    </div>
     <div class="demobar" id="demoBar">
-      <span class="dtime" id="demoTime">0:00 / 5:00</span>
+      <span class="dkind" id="demoKindLbl">ショート</span><span class="dtime" id="demoTime">0:00 / 5:00</span>
       <div class="dprog"><i id="demoProg"></i></div>
-      <label class="dloop"><input type="checkbox" id="demoLoop" checked> ループ</label>
+      <label class="dloop" id="demoLoopLbl"><input type="checkbox" id="demoLoop" checked> ループ</label>
       <label class="dfile" title="自分の焚き火の動画で、実際に炎を読み取って見せます">焚き火動画<input type="file" id="demoFile" accept="video/*" hidden></label>
       <button id="demoStop">デモ終了</button>
     </div>
@@ -530,7 +558,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8 }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8, demoKind:'short', demoMin:60, practiceGap:'mid' }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -2259,12 +2287,87 @@ const DEMO_SCRIPT = [
   { t: 230, size: 0.24, flick: 0.78, cap: '薪が燃え進み、炎が小さく → 「パチパチ」' },
   { t: 268, size: 0.07, flick: 0.10, cap: '火が落ち着いて熾火に → 「熾火」の曲で締めくくり' }
 ];
-const Demo = { on: false, scripted: true, t0: 0, size: 0.2, flick: 0.5, saved: null, raf: 0, vid: null, vidUrl: null, phase: -1 };
+const Demo = { on: false, kind: 'short', len: DEMO_LEN, plan: [], elapsed: 0, scripted: true, t0: 0, size: 0.2, flick: 0.5, saved: null, raf: 0, vid: null, vidUrl: null, phase: -1 };
+/* ロング／プラクティス用：炎の流れ（ムードの区間）を作る */
+const DEMO_KIND_NAME = { short:'ショート', long:'ロング', practice:'プラクティス' };
+const FIRE_LOOK = {   // ムードごとの炎の大きさ・ゆらぎの範囲
+  ember:   { s:[0.07, 0.18], f:[0.08, 0.24] },
+  crackle: { s:[0.20, 0.34], f:[0.70, 0.90] },
+  steady:  { s:[0.74, 0.90], f:[0.14, 0.30] },
+  roar:    { s:[0.88, 0.98], f:[0.80, 0.95] }
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const NATURAL = {   // 普通の焚き火の流れ（次のムードの起こりやすさ と 続く時間[分]）
+  crackle: { next:{ steady:0.8, roar:0.2 }, dur:[3, 6] },
+  steady:  { next:{ roar:0.45, crackle:0.35, ember:0.2 }, dur:[6, 12] },
+  roar:    { next:{ steady:0.85, crackle:0.15 }, dur:[3, 7] },
+  ember:   { next:{ crackle:1 }, dur:[4, 8] }
+};
+const PRACTICE_GAP = { short:[1, 3], mid:[2, 5], long:[4, 8] };
+function pickNext(mood){
+  if(Demo.kind === 'practice'){ const c = MOOD_IDS.filter(m => m !== mood); return c[Math.floor(Math.random() * c.length)]; }
+  const n = NATURAL[mood].next; let r = Math.random();
+  for(const [m, p] of Object.entries(n)){ if((r -= p) <= 0) return m; }
+  return Object.keys(n)[0];
+}
+function segDur(mood){
+  const [a, b] = Demo.kind === 'practice' ? PRACTICE_GAP[settings.practiceGap] || PRACTICE_GAP.mid : NATURAL[mood].dur;
+  return rnd(a, b) * 60;
+}
+function makeSeg(t, mood, ramp){
+  const L = FIRE_LOOK[mood];
+  return { t, mood, size: rnd(L.s[0], L.s[1]), flick: rnd(L.f[0], L.f[1]), ramp: ramp || rnd(8, 25), ph: Math.random() * 100 };
+}
+function demoPlan(){   // 区間を必要な分だけ先まで作る（時間制限ありなら、最後は熾火に向かって終わる）
+  const P = Demo.plan, end = Demo.len, endLen = end ? Math.min(15 * 60, Math.max(3 * 60, end * 0.2)) : 0;
+  const horizon = end ? end : Demo.elapsed + 1200;
+  if(!P.length) P.push(makeSeg(0, Demo.kind === 'practice' ? MOOD_IDS[Math.floor(Math.random() * 4)] : 'crackle', 1));
+  while(true){
+    const last = P[P.length - 1];
+    if(last.final) break;
+    const nt = last.t + segDur(last.mood);
+    if(end && nt >= end - endLen){   // 終わりが近づいたら、ゆっくり熾火へ
+      const f = makeSeg(end - endLen, 'ember', 90); f.final = true; f.size = 0.16; f.flick = 0.18;
+      if(f.t <= last.t + 30) f.t = last.t + 30;
+      P.push(f); break;
+    }
+    if(nt > horizon) break;
+    P.push(makeSeg(nt, pickNext(last.mood)));
+  }
+}
 function demoTarget(t){
-  let i = DEMO_SCRIPT.length - 1; while(i > 0 && DEMO_SCRIPT[i].t > t) i--;
-  const cur = DEMO_SCRIPT[i], prev = DEMO_SCRIPT[i - 1] || cur;
-  const k = Math.min(1, (t - cur.t) / 6), e = k * k * (3 - 2 * k);   // 6秒かけてなめらかに変化
-  return { size: prev.size + (cur.size - prev.size) * e, flick: prev.flick + (cur.flick - prev.flick) * e, idx: i };
+  if(Demo.kind === 'short'){
+    let i = DEMO_SCRIPT.length - 1; while(i > 0 && DEMO_SCRIPT[i].t > t) i--;
+    const cur = DEMO_SCRIPT[i], prev = DEMO_SCRIPT[i - 1] || cur;
+    const k = Math.min(1, (t - cur.t) / 6), e = k * k * (3 - 2 * k);   // 6秒かけてなめらかに変化
+    return { size: prev.size + (cur.size - prev.size) * e, flick: prev.flick + (cur.flick - prev.flick) * e, idx: i };
+  }
+  Demo.elapsed = t; demoPlan();
+  const P = Demo.plan; let i = P.length - 1; while(i > 0 && P[i].t > t) i--;
+  const cur = P[i], prev = P[i - 1] || cur;
+  const k = Math.min(1, (t - cur.t) / cur.ramp), e = k * k * (3 - 2 * k);
+  let size = prev.size + (cur.size - prev.size) * e, flick = prev.flick + (cur.flick - prev.flick) * e;
+  if(cur.final && Demo.len){ const r = Math.min(1, Math.max(0, (t - cur.t) / Math.max(1, Demo.len - cur.t))); size *= 1 - 0.75 * r; flick *= 1 - 0.5 * r; }   // 最後は少しずつ小さく
+  else{   // 同じムードの中でも、ゆっくり自然に揺らぐ（ムードの境目は越えない程度）
+    size += 0.035 * Math.sin(t / 37 + cur.ph) + 0.02 * Math.sin(t / 11 + cur.ph * 2);
+    flick += 0.04 * Math.sin(t / 23 + cur.ph * 3);
+  }
+  return { size, flick, idx: i };
+}
+function demoUpdate(now){   // 炎の状態を進める（画面が隠れていても tick から呼ばれて進む）
+  if(!Demo.on || !Demo.scripted) return;
+  let t = (now - Demo.t0) / 1000;
+  const L = Demo.len;
+  if(L && t >= L){
+    if(Demo.kind === 'short' && $('#demoLoop').checked){ Demo.t0 = now; t = 0; Demo.phase = -1; }
+    else { stopDemo(Demo.kind === 'short' ? 'デモが終わりました' : (Demo.kind === 'long' ? 'ロングデモ' : 'プラクティス') + 'が終わりました（火が落ちました）', false, Demo.kind === 'long' ? 6 : 1.5); return; }
+  }
+  const tg = demoTarget(t);
+  Demo.size = clamp01(tg.size + Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.53) * 0.02);
+  Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
+  if(Demo.kind === 'short' && tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = $('#demoCap2').textContent = DEMO_SCRIPT[tg.idx].cap; }
+  $('#demoTime').textContent = fmt(t * 1000) + ' / ' + (L ? fmt(L * 1000) : '制限なし');
+  $('#demoProg').style.width = (L ? t / L * 100 : 0) + '%';
 }
 /* 焚き火の映像（粒子で描く炎） */
 const Fire = {
@@ -2348,18 +2451,8 @@ const Fire = {
 function demoFrame(now){
   if(!Demo.on) return;
   if(Demo.scripted){
-    let t = (now - Demo.t0) / 1000;
-    if(t >= DEMO_LEN){
-      if($('#demoLoop').checked){ Demo.t0 = now; t = 0; Demo.phase = -1; }
-      else { stopDemo('デモが終わりました'); return; }
-    }
-    const tg = demoTarget(t);
-    Demo.size = clamp01(tg.size + Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.53) * 0.02);
-    Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
+    demoUpdate(now); if(!Demo.on) return;
     Fire.size = Demo.size; Fire.flick = Demo.flick; Fire.step();
-    if(tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = $('#demoCap2').textContent = DEMO_SCRIPT[tg.idx].cap; }
-    $('#demoTime').textContent = fmt(t * 1000) + ' / ' + fmt(DEMO_LEN * 1000);
-    $('#demoProg').style.width = (t / DEMO_LEN * 100) + '%';
   }else{
     const v = Demo.vid;
     if(v && v.readyState >= 2) Fire.drawVideo(v);
@@ -2367,14 +2460,25 @@ function demoFrame(now){
   }
   Demo.raf = requestAnimationFrame(demoFrame);
 }
-async function startDemo(file){
+async function startDemo(file, kind){
   if(Demo.on) stopDemo('', true);
+  closeDemoMenu();
+  kind = file ? 'short' : (kind || 'short');
   if(stream) stopCamera();
   await resetToStart(0);   // 前の曲やムードの状態を消してから始める（2回目でも最初のムードから曲が流れるように）
   Fire.init(); Fire.parts = []; Fire.sparks = [];
   Demo.saved = { hold: settings.hold, minPlay: settings.minPlay, switchMode: settings.switchMode, showMask: settings.showMask };
+  Demo.kind = kind; Demo.plan = []; Demo.elapsed = 0;
+  Demo.len = kind === 'short' ? DEMO_LEN : (+settings.demoMin || 0) * 60;
+  if(kind === 'short'){ settings.hold = 4; settings.minPlay = 15; settings.switchMode = 'now'; }   // 見せるために、切り替えを早めにする（終了時に元に戻す）
+  else if(kind === 'long'){ settings.hold = 20; settings.minPlay = 120; settings.switchMode = 'end'; }   // 曲をちゃんと聴かせる：曲の終わりで切り替える
+  else{   // プラクティス：TAKIBIBA Radio は音を出さず、DJ案内として次のムードとおすすめ曲を出す（djayで練習）
+    settings.hold = 8;
+    Object.assign(Demo.saved, { view: settings.view, source: settings.source, prevSource: settings.prevSource });
+    settings.view = 'simple'; settings.source = 'guide';
+  }
   window.__demoSaved = Demo.saved;
-  settings.hold = 4; settings.minPlay = 15; settings.switchMode = 'now';   // 見せるために、切り替えを早めにする（終了時に元に戻す）
+  if(kind === 'practice'){ applyView(); onModeChange(); }
   Demo.scripted = !file;
   if(Demo.scripted) settings.showMask = false;
   else{
@@ -2390,12 +2494,19 @@ async function startDemo(file){
   resetRef(); emaSize = 0; emaFlick = 0;
   Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1;
   document.body.classList.add('demo');
+  ['short', 'long', 'practice'].forEach(k => document.body.classList.toggle('demo-' + k, k === kind));
+  $('#demoTag').textContent = kind === 'short' ? 'DEMO' : kind === 'long' ? 'LONG DEMO' : 'PRACTICE';
+  $('#demoKindLbl').textContent = DEMO_KIND_NAME[kind];
   $('#demoCap').textContent = $('#demoCap2').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
   setTimeout(fitCam, 300);
-  if(!autoOn) $('#btnAuto').click();
+  if(!autoOn && kind !== 'practice') $('#btnAuto').click();
   requestWake();
   Demo.raf = requestAnimationFrame(demoFrame);
-  status(Demo.scripted ? 'デモ中：5分の台本で炎の様子が変わり、それに合わせて曲が切り替わります' : 'デモ中：焚き火の動画を読み取っています');
+  const lim = Demo.len ? `（${Math.round(Demo.len / 60)}分。最後は熾火に向かって終わります）` : '（時間制限なし）';
+  status(!Demo.scripted ? 'デモ中：焚き火の動画を読み取っています'
+    : kind === 'short' ? 'デモ中：5分の台本で炎の様子が変わり、それに合わせて曲が切り替わります'
+    : kind === 'long' ? 'ロングデモ中：普通の焚き火のように炎が変わり、曲の終わりでムードを切り替えます' + lim
+    : 'プラクティス中：炎のムードがランダムに変わります。案内に合わせてdjayでつないでください' + lim);
 }
 /* 開いたときの状態に戻す（音を止めて、デッキを空にし、ムード判定もやり直す） */
 let resetGen = 0;
@@ -2438,18 +2549,39 @@ async function resetToStart(fadeSec){
   renderNowGenre(); renderNext();
   if(DJ.built){ DJ.render(); renderDJLib(); for(let i = 0; i < 2; i++){ const t = $('#deck' + i + ' .dtv'); if(t) t.textContent = '±0.0%'; } }
 }
-function stopDemo(msg, keep){
+function stopDemo(msg, keep, fadeSec){
   if(!Demo.on) return;
   Demo.on = false; cancelAnimationFrame(Demo.raf);
+  const wasPractice = Demo.kind === 'practice';
   if(Demo.saved){ Object.assign(settings, Demo.saved); Demo.saved = null; window.__demoSaved = null; }
+  if(wasPractice){ applyView(); onModeChange(); if(useLocal()) Local.unlock(); }   // 練習前の画面と音源に戻す
+  ['short', 'long', 'practice'].forEach(k => document.body.classList.remove('demo-' + k));
   if(Demo.vid){ Demo.vid.pause(); Demo.vid.removeAttribute('src'); URL.revokeObjectURL(Demo.vidUrl); Demo.vid = null; }
   stopCamera();
   document.body.classList.remove('demo');
   $('#demoCap').textContent = $('#demoCap2').textContent = '';
-  if(!keep) resetToStart(1.5);   // デモで流した曲も止めて、開いたときの画面に戻す
+  if(!keep) resetToStart(fadeSec ?? 1.5);   // デモで流した曲も止めて、開いたときの画面に戻す
   if(msg !== '') status(msg || 'デモを終了しました（最初の画面に戻しました）');
 }
-$('#btnDemo').onclick = () => Demo.on ? stopDemo() : startDemo(null);
+function renderDemoMenu(){
+  const k = settings.demoKind || 'short';
+  document.querySelectorAll('.dmkinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
+  $('#dmTimeRow').style.display = k === 'short' ? 'none' : '';
+  $('#dmGapRow').style.display = k === 'practice' ? '' : 'none';
+  $('#dmTime').value = String(settings.demoMin ?? 60); $('#dmGap').value = settings.practiceGap || 'mid';
+  $('#dmNote').textContent = k === 'short' ? '説明文付きで、5分間に炎とムードの切り替えを一通り見せます（ループできます）。'
+    : k === 'long' ? '説明なしで、燃え始め→安定→燃え盛り…と普通の焚き火のように変化します。曲の終わりでムードを切り替えるので、曲をちゃんと聴かせられます。'
+    : 'TAKIBIBA Radioは音を出さず「DJ案内」になります。炎のムードがランダムに変わるので、表示されるおすすめ曲をdjayでつなぐ練習ができます（終わると元の画面に戻ります）。';
+  if(k !== 'short' && +settings.demoMin) $('#dmNote').textContent += ' 終わりが近づくと、熾火に向かって終わります。';
+}
+function openDemoMenu(){ renderDemoMenu(); document.body.classList.add('dm-open'); }
+function closeDemoMenu(){ document.body.classList.remove('dm-open'); }
+document.querySelectorAll('.dmkinds button').forEach(b => b.addEventListener('click', () => { settings.demoKind = b.dataset.kind; saveSettings(); renderDemoMenu(); }));
+$('#dmTime').addEventListener('change', e => { settings.demoMin = +e.target.value; saveSettings(); renderDemoMenu(); });
+$('#dmGap').addEventListener('change', e => { settings.practiceGap = e.target.value; saveSettings(); });
+$('#dmStart').onclick = () => startDemo(null, settings.demoKind || 'short');
+$('#dmCancel').onclick = closeDemoMenu;
+$('#btnDemo').onclick = () => Demo.on ? stopDemo() : document.body.classList.contains('dm-open') ? closeDemoMenu() : openDemoMenu();
 $('#demoStop').onclick = () => stopDemo();
 $('#demoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) startDemo(f); });
 $('#demoLoop').addEventListener('change', e => { if(Demo.vid) Demo.vid.loop = e.target.checked; });
@@ -2652,6 +2784,7 @@ function drawMap(x, y){
 function tick(){
   let sizeN, flickN, raw;
   const useSim = settings.sim && !Demo.on;   // デモ中はテスト用シミュレーターを使わない
+  if(Demo.on && Demo.scripted && document.hidden) demoUpdate(performance.now());   // 画面が隠れていても炎の流れは進める
   if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
     analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
   }else if(useSim){
