@@ -212,6 +212,56 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
 .knob svg:focus-visible{filter:drop-shadow(0 0 4px #f97316)}
 .knob .kv{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;background:#0b0d0a;padding:4px 10px;border-radius:4px;box-shadow:inset 0 2px 4px #000;font-size:13px}
 .knob .kh{font-size:11px;color:var(--mute)}
+
+/* ===== DJ画面 ===== */
+.djconsole,.djlib{display:none}
+body.djmode .djconsole{display:grid;grid-column:1/-1;grid-template-columns:1fr 230px 1fr;gap:14px;align-items:start}
+body.djmode .djlib{display:block;grid-column:1/-1}
+body.djmode .nowcard, body.djmode .nextcard{display:none}
+@media (max-width:899px){body.djmode .djconsole{grid-template-columns:1fr}}
+.deck{background:#130e0b;border:1px solid #0a0705;border-radius:12px;padding:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.deck.live{box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 0 1px rgba(249,115,22,.5)}
+.dhead{display:flex;align-items:center;gap:10px}
+.dlabel{font-size:22px;font-weight:900;color:#f97316;width:28px;text-align:center}
+.dtt{flex:1;min-width:0}
+.dtt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtt span{font-size:12px;color:var(--mute)}
+.dmood{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);white-space:nowrap}
+.dwave{width:100%;height:64px;display:block;margin:10px 0 6px;background:#070504;border-radius:6px;cursor:pointer}
+.dinfo{display:flex;justify-content:space-between;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#f8c98a}
+.dinfo .dbpm{font-size:15px;font-weight:800}
+.dctl{display:flex;gap:8px;margin:10px 0}
+.dctl button{flex:1;padding-left:24px}
+.dctl .dplay{font-size:16px}
+.drow{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--mute);letter-spacing:.08em}
+.drow input[type=range]{flex:1}
+.drow .dtv{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;min-width:52px;text-align:right}
+.deq{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+.deq .kf{text-align:center}
+.deq .kl{text-align:center;font-size:10px;letter-spacing:.1em}
+.deq .knob{flex-direction:column;gap:0}
+.deq .knob svg{width:46px;height:46px}
+.deq .knob .kh{display:none}
+.mixer{background:#130e0b;border:1px solid #0a0705;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.mixer .mlabel{font-size:12px;font-weight:900;letter-spacing:.25em;color:var(--mute);text-align:center}
+.mixer select{padding:6px 8px;font-size:13px}
+.xfwrap{display:flex;align-items:center;gap:8px;font-weight:900;color:#f97316}
+.xfwrap input{flex:1}
+.mixer .mnote{font-size:11px;color:var(--mute);line-height:1.6}
+.mixer .mstate{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#f8c98a;text-align:center;min-height:1.4em}
+.djlibhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.djtabs{display:flex;gap:6px;flex-wrap:wrap}
+.djtabs button{padding:7px 12px 7px 24px;font-size:12px}
+.djtabs button.sel{color:#fff;background:linear-gradient(180deg,#4a3326,#2f2119)}
+.djtabs button.sel::before{background:#f97316;box-shadow:0 0 6px #f97316}
+#djSearch{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
+.djrow{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.djrow b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.djrow span.m{font-size:12px;color:var(--mute)}
+.djrow button{padding:8px 12px;font-size:12px}
+.djrow button::before{display:none}
+.djrow .chip{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;border:1.5px solid}
+.djrow.rec{background:rgba(249,115,22,.06)}
 </style>
 </head>
 <body>
@@ -221,6 +271,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
 </header>
 <div class="srcbar">
   <label>音源 <select id="srcSel"><option value="spotify">Spotify</option><option value="local">ダウンロード曲</option><option value="guide">DJ案内（音は出さない）</option></select></label>
+  <label>画面 <select id="viewSel"><option value="simple">シンプル</option><option value="dj">DJ</option></select></label>
   <label>ネット <select id="netSel"><option value="on">あり</option><option value="off">なし（オフライン）</option></select></label>
   <span id="srcNote"></span>
 </div>
@@ -300,6 +351,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
         <button id="btnNext2">この曲へ ⏭</button>
       </div>
     </div>
+  </section>
+  <section class="card djconsole" id="djConsole"></section>
+  <section class="card djlib" id="djLibCard">
+    <div class="djlibhead"><b>曲を選ぶ</b><div class="djtabs" id="djTabs"></div><input type="text" id="djSearch" placeholder="曲名・アーティストで探す"></div>
+    <div id="djLibList"></div>
   </section>
 </main>
 
@@ -413,7 +469,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on' }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8 }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -985,7 +1041,8 @@ function applySourceUI(){
   const off = settings.net === 'off', m = mode();
   $('#netSel').value = settings.net;
   const sel = $('#srcSel');
-  sel.querySelector('option[value="spotify"]').disabled = off;
+  sel.querySelector('option[value="spotify"]').disabled = off || settings.view === 'dj';
+  sel.querySelector('option[value="guide"]').disabled = settings.view === 'dj';
   sel.value = m;
   $('#srcNote').textContent = m === 'guide' ? 'DJソフトで曲をかけ、ここでは炎に合うムードとおすすめ曲を案内します'
     : (off && settings.source === 'spotify') ? 'ネットなしのため、ダウンロード曲で再生します' : '';
@@ -1359,11 +1416,23 @@ const Local = {
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   // iPhoneの消音スイッチでも鳴らす
     for(let i = 0; i < 2; i++){
       const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
-      const g = this.ctx.createGain();
-      this.ctx.createMediaElementSource(a).connect(g); g.connect(this.ctx.destination);
-      const d = { a, g, url: null, isTrack: false };
+      if(!this.master){ this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination); }
+      // 音の通り道：曲 → EQ（低・中・高）→ フィルター → チャンネル音量 → クロスフェーダー → フェード → 全体の音量
+      const C = this.ctx, src = C.createMediaElementSource(a);
+      const low = C.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 220;
+      const mid = C.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.8;
+      const high = C.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 3500;
+      const filt = C.createBiquadFilter(); filt.type = 'allpass';
+      const vol = C.createGain(), xf = C.createGain(), g = C.createGain();
+      src.connect(low); low.connect(mid); mid.connect(high); high.connect(filt); filt.connect(vol); vol.connect(xf); xf.connect(g); g.connect(this.master);
+      try{ a.preservesPitch = true; }catch(e){}
+      const d = { a, g, low, mid, high, filt, vol, xf, url: null, isTrack: false };
       a.addEventListener('ended', () => { if(d.isTrack && this.decks[this.cur] === d && !this.xfading && !this.advancing) this.onEnd(); });
       this.decks.push(d);
+    }
+    if(isDJ() && DJ.built){   // DJ画面なら、つまみやフェーダーの位置を音に反映
+      DJ.setXf(DJ.xfPos); this.master.gain.value = +$('#djMaster').value;
+      [0, 1].forEach(i => { DJ.applyEQ(i); this.decks[i].vol.gain.value = +$('#deck' + i + ' [data-act=vol]').value; });
     }
   },
   unlock(){   // 画面を押したときに音を出せる状態にしておく（iPhone/iPadの自動再生の制限対策）
@@ -1382,6 +1451,7 @@ const Local = {
   },
   async start(t, fade){
     if(!t) throw new Error('流せる曲がありません');
+    if(isDJ()) return DJ.mixTo(t);
     this.init(); await this.ctx.resume();
     const old = this.decks[this.cur], nd = this.decks[1 - this.cur];
     await this.load(nd, t);
@@ -1430,7 +1500,7 @@ const Local = {
     renderNext();
   },
   afterStart(){ this.refreshUpNext(); showNow(); },
-  onEnd(){ this.advancing = true; this.advance().catch(e => toast('再生エラー：' + e.message)).finally(() => { this.advancing = false; }); },
+  onEnd(){ if(isDJ() && !autoOn){ this.playing = false; this.sync(); DJ.render(); return; } this.advancing = true; this.advance().catch(e => toast('再生エラー：' + e.message)).finally(() => { this.advancing = false; }); },
   async advance(){   // 曲の終わり：切り替え予定があればムードを変え、なければ同じムードの次の曲へ
     if(autoOn && switchPlanned() && !userPaused && Date.now() - lastSwitchAt >= settings.minPlay * 1000) return playMood(pendingMood, false);
     const t = this.upNext || Lib.pick(playingMood || 'ember', this.track && this.track.id);
@@ -1468,7 +1538,8 @@ setInterval(() => {   // 再生位置の更新と、曲の終わりのクロス�
   Local.sync(); showNow();
   const st = playerState; if(!st || !st.item) return;
   const rem = st.item.duration_ms - st.progress_ms;
-  if(Local.playing && settings.fade && !Local.xfading && !Local.advancing && st.item.duration_ms > 8000 && rem > 0 && rem < 3200){
+  const dj = isDJ(), lead = dj ? (DJ.len + 1) * 1000 : 3200;
+  if(Local.playing && (dj ? autoOn : settings.fade) && !Local.xfading && !Local.advancing && st.item.duration_ms > lead + 5000 && rem > 0 && rem < lead){
     Local.advancing = true;
     Local.advance().catch(e => toast('再生エラー：' + e.message)).finally(() => { Local.advancing = false; });
   }
@@ -1683,6 +1754,298 @@ function makeKnob(id){
   draw();
 }
 ['sens', 'flickMax'].forEach(makeKnob);
+
+/* ========== DJ画面（単独で使うとき：2つのデッキとミキサー） ========== */
+function isDJ(){ return settings.view === 'dj' && useLocal(); }
+const DJ = {
+  len: settings.djLen || 8, xfPos: 0, mixing: false, loaded: [null, null], tab: 'auto', built: false,
+  build(){
+    if(this.built) return; this.built = true;
+    const deck = i => `<div class="deck" id="deck${i}">
+      <div class="dhead"><span class="dlabel">${'AB'[i]}</span><div class="dtt"><b class="dtitle">曲が入っていません</b><span class="dartist">下の一覧の「${'AB'[i]}」で読み込みます</span></div><span class="dmood">—</span></div>
+      <canvas class="dwave" width="600" height="64"></canvas>
+      <div class="dinfo"><span class="dtime">0:00</span><span class="dbpm">— BPM</span><span class="drem">-0:00</span></div>
+      <div class="dctl"><button data-act="cue">CUE</button><button data-act="play" class="dplay">▶ PLAY</button><button data-act="sync">SYNC</button></div>
+      <div class="drow"><span>TEMPO</span><input type="range" min="-8" max="8" step="0.1" value="0" data-act="tempo"><span class="dtv">±0.0%</span></div>
+      <div class="deq">
+        <div class="kf"><div class="kl">HI</div><input type="range" id="dj${i}hi" min="-24" max="6" step="1" value="0"></div>
+        <div class="kf"><div class="kl">MID</div><input type="range" id="dj${i}mid" min="-24" max="6" step="1" value="0"></div>
+        <div class="kf"><div class="kl">LOW</div><input type="range" id="dj${i}low" min="-24" max="6" step="1" value="0"></div>
+        <div class="kf"><div class="kl">FILTER</div><input type="range" id="dj${i}flt" min="-1" max="1" step="0.02" value="0"></div>
+      </div>
+      <div class="drow"><span>VOL</span><input type="range" min="0" max="1" step="0.01" value="1" data-act="vol"><span class="dtv dvv">100%</span></div>
+    </div>`;
+    $('#djConsole').innerHTML = deck(0) + `<div class="mixer">
+        <div class="mlabel">MIXER</div>
+        <div class="drow"><span>MASTER</span><input type="range" id="djMaster" min="0" max="1" step="0.01" value="${LS.get('djMaster', 0.9)}"></div>
+        <div class="drow"><span>MIX</span><select id="djLen"><option value="4">4秒</option><option value="8">8秒</option><option value="16">16秒</option><option value="32">32秒</option></select></div>
+        <button id="djMixNow">⇄ MIX（もう一方へつなぐ）</button>
+        <div class="xfwrap"><span>A</span><input type="range" id="djXf" min="0" max="1" step="0.01" value="0"><span>B</span></div>
+        <div class="mstate" id="djState"></div>
+        <div class="mnote">「自動選曲 ON」で、炎のムードに合わせて次の曲を空いているデッキに読み込み、テンポを合わせて自動でつなぎます（低音も入れ替えます）。OFFにすると、すべて手で操作できます。</div>
+      </div>` + deck(1);
+    for(let i = 0; i < 2; i++){
+      ['hi', 'mid', 'low', 'flt'].forEach(k => makeKnob(`dj${i}${k}`));
+      const el = $('#deck' + i);
+      el.addEventListener('click', e => { const b = e.target.closest('button[data-act]'); if(b) this.act(i, b.dataset.act); });
+      el.querySelector('[data-act=tempo]').addEventListener('input', e => { this.setTempo(i, +e.target.value); });
+      el.querySelector('[data-act=tempo]').addEventListener('dblclick', e => { e.target.value = 0; this.setTempo(i, 0); });
+      el.querySelector('[data-act=vol]').addEventListener('input', e => { Local.init(); Local.decks[i].vol.gain.value = +e.target.value; el.querySelector('.dvv').textContent = Math.round(e.target.value * 100) + '%'; });
+      ['hi', 'mid', 'low', 'flt'].forEach(k => $(`#dj${i}${k}`).addEventListener('input', () => this.applyEQ(i)));
+      el.querySelector('.dwave').addEventListener('click', e => {   // 波形を押した位置へ移動
+        const d = Local.decks[i]; if(!d || !d.isTrack || !isFinite(d.a.duration)) return;
+        const r = e.currentTarget.getBoundingClientRect(); d.a.currentTime = (e.clientX - r.left) / r.width * d.a.duration;
+      });
+    }
+    $('#djMaster').addEventListener('input', e => { Local.init(); Local.master.gain.value = +e.target.value; LS.set('djMaster', +e.target.value); });
+    $('#djLen').value = String(this.len);
+    $('#djLen').addEventListener('change', e => { this.len = +e.target.value; settings.djLen = this.len; saveSettings(); });
+    $('#djXf').addEventListener('input', e => { if(this.mixing) return; Local.init(); this.setXf(+e.target.value); this.updateCurrent(); });
+    $('#djMixNow').addEventListener('click', () => this.mixNow());
+  },
+  applyEQ(i){
+    Local.init(); const d = Local.decks[i], now = Local.ctx.currentTime;
+    d.high.gain.setTargetAtTime(+$(`#dj${i}hi`).value, now, 0.03);
+    d.mid.gain.setTargetAtTime(+$(`#dj${i}mid`).value, now, 0.03);
+    if(!d.swapLock) d.low.gain.setTargetAtTime(+$(`#dj${i}low`).value, now, 0.03);
+    const v = +$(`#dj${i}flt`).value;
+    if(Math.abs(v) < 0.04){ d.filt.type = 'allpass'; }
+    else if(v < 0){ d.filt.type = 'lowpass'; d.filt.frequency.setTargetAtTime(200 * Math.pow(100, 1 + v), now, 0.03); d.filt.Q.value = 0.9; }
+    else { d.filt.type = 'highpass'; d.filt.frequency.setTargetAtTime(20 * Math.pow(100, v), now, 0.03); d.filt.Q.value = 0.9; }
+  },
+  setXf(v){
+    this.xfPos = v; $('#djXf').value = v;
+    if(!Local.ctx) return;
+    const now = Local.ctx.currentTime;   // 等パワーのカーブ（真ん中でも音量が落ちない）
+    Local.decks[0].xf.gain.setTargetAtTime(Math.cos(v * Math.PI / 2), now, 0.02);
+    Local.decks[1].xf.gain.setTargetAtTime(Math.sin(v * Math.PI / 2), now, 0.02);
+  },
+  updateCurrent(){   // クロスフェーダーで大きく聞こえている方を「今の曲」にする
+    let c = this.xfPos < 0.5 ? 0 : 1;
+    const play = k => Local.decks[k] && Local.decks[k].isTrack && !Local.decks[k].a.paused;
+    if(!play(c) && play(1 - c)) c = 1 - c;
+    if(!this.loaded[c]) return;
+    const changed = Local.cur !== c || Local.track !== this.loaded[c];
+    Local.cur = c; Local.track = this.loaded[c]; Local.playing = play(c);
+    if(changed){
+      const t = this.loaded[c];
+      if(MOOD_IDS.includes(t.mood)){ playingMood = t.mood; pendingMood = stableMood && stableMood !== 'none' && stableMood !== playingMood ? stableMood : null; }
+      lastSwitchAt = Date.now(); playingSrc = 'ダウンロード曲'; Lib.mark(t.mood, t.id);
+      Local.refreshUpNext();
+    }
+    Local.sync(); showNow(); renderNowGenre(); this.render();
+  },
+  async load(i, t){
+    Local.init();
+    const d = Local.decks[i];
+    if(this.mixing){ toast('つないでいる途中は読み込めません'); return false; }
+    if(d.isTrack && !d.a.paused && Local.cur === i){ toast('再生中のデッキには読み込めません。もう一方のデッキを使ってください'); return false; }
+    await Local.load(d, t);
+    d.a.pause(); d.a.playbackRate = 1;
+    const tr = $('#deck' + i + ' [data-act=tempo]'); tr.value = 0; $('#deck' + i + ' .dtv').textContent = '±0.0%';
+    this.loaded[i] = t;
+    ensureWave(t).then(() => this.render());
+    this.render(); renderDJLib();
+    return true;
+  },
+  bpm(i){ const t = this.loaded[i], d = Local.decks[i]; return t && beatOk(t.feat) && d ? t.feat.bpm * d.a.playbackRate : null; },
+  matchRate(i){   // もう一方のデッキのテンポに合わせる速さ（±8%以内のときだけ。倍・半分も考える）
+    const o = 1 - i, to = this.loaded[o], ti = this.loaded[i];
+    if(!to || !ti || !beatOk(to.feat) || !beatOk(ti.feat)) return null;
+    const target = to.feat.bpm * Local.decks[o].a.playbackRate;
+    let best = ti.feat.bpm; for(const c of [ti.feat.bpm * 2, ti.feat.bpm / 2]) if(Math.abs(target - c) < Math.abs(target - best)) best = c;
+    const r = target / best;
+    return Math.abs(r - 1) <= 0.08 ? r : null;
+  },
+  setTempo(i, pct){
+    Local.init(); const d = Local.decks[i]; d.a.playbackRate = 1 + pct / 100;
+    const el = $('#deck' + i); el.querySelector('[data-act=tempo]').value = pct;
+    el.querySelector('.dtv').textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+  },
+  async act(i, a){
+    Local.unlock(); await Local.ctx.resume();
+    const d = Local.decks[i];
+    if(a === 'play'){
+      if(!d.isTrack){ toast('先に下の一覧から曲を読み込んでください'); return; }
+      if(d.a.paused){ await d.a.play(); userPaused = false; } else d.a.pause();
+      this.updateCurrent(); updatePauseBtn(Local.playing);
+    }else if(a === 'cue'){
+      if(!d.isTrack) return;
+      d.a.pause(); d.a.currentTime = 0; this.updateCurrent();
+    }else if(a === 'sync'){
+      const r = this.matchRate(i);
+      if(r === null){ toast('テンポが離れすぎているか、拍がはっきりしないため合わせられません'); return; }
+      this.setTempo(i, Math.round((r - 1) * 1000) / 10);
+      toast(`${'AB'[i]}のテンポを${this.bpm(i).toFixed(1)} BPMに合わせました`);
+    }
+  },
+  async mixNow(){
+    Local.unlock();
+    const idle = 1 - Local.cur;
+    let t = this.loaded[idle];
+    if(!t){ t = Local.upNext || Lib.pick(playingMood || 'ember', Local.track && Local.track.id); if(!t){ toast('つなぐ曲がありません'); return; } }
+    await this.mixTo(t);
+  },
+  async mixTo(t){   // 空いているデッキに曲を入れて、テンポを合わせ、クロスフェーダーと低音の入れ替えでつなぐ
+    Local.init(); await Local.ctx.resume();
+    if(this.mixing) return;
+    const cur = Local.cur, idle = 1 - cur, dc = Local.decks[cur], di = Local.decks[idle];
+    const curPlaying = dc.isTrack && !dc.a.paused;
+    if(!(this.loaded[idle] && this.loaded[idle].id === t.id)){ const ok = await this.load(idle, t); if(!ok) throw new Error('読み込めませんでした'); }
+    di.a.currentTime = 0;
+    if(!curPlaying){   // 何も流れていなければ、そのデッキからそのまま始める
+      this.setXf(idle === 0 ? 0 : 1); di.g.gain.cancelScheduledValues(0); di.g.gain.value = 1;
+      await di.a.play();
+      Local.cur = idle; Local.track = t; Local.playing = true; Local.sync(); this.render();
+      return;
+    }
+    const r = this.matchRate(idle); if(r !== null) this.setTempo(idle, Math.round((r - 1) * 1000) / 10);
+    const C = Local.ctx, lowIn = +$(`#dj${idle}low`).value, lowOut = +$(`#dj${cur}low`).value;
+    di.g.gain.cancelScheduledValues(0); di.g.gain.value = 1; dc.g.gain.cancelScheduledValues(0); dc.g.gain.value = 1;
+    di.swapLock = true; dc.swapLock = true;
+    di.low.gain.setTargetAtTime(-24, C.currentTime, 0.01);   // 入ってくる曲の低音を最初は切っておく
+    await di.a.play();
+    Local.cur = idle; Local.track = t; Local.playing = true; Local.xfading = true; this.mixing = true;
+    Local.sync(); this.render();
+    const from = this.xfPos, to = idle === 0 ? 0 : 1, L = this.len * 1000, t0 = performance.now();
+    let swapped = false;
+    await new Promise(res => {
+      const iv = setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / L);
+        this.setXf(from + (to - from) * k);
+        $('#djState').textContent = `つないでいます ${Math.round(k * 100)}%`;
+        if(k >= 0.5 && !swapped){   // 真ん中で低音を入れ替える
+          swapped = true;
+          di.low.gain.setTargetAtTime(lowIn, C.currentTime, 0.15);
+          dc.low.gain.setTargetAtTime(-24, C.currentTime, 0.15);
+        }
+        if(k >= 1){ clearInterval(iv); res(); }
+      }, 50);
+    });
+    dc.a.pause();
+    dc.low.gain.setTargetAtTime(lowOut, C.currentTime, 0.05);
+    di.swapLock = false; dc.swapLock = false;
+    Local.xfading = false; this.mixing = false;
+    $('#djState').textContent = '';
+    this.render();
+  },
+  autoPreload(){   // 自動選曲中は、次にかける曲を空いているデッキに先に読み込んでおく
+    if(!isDJ() || !autoOn || this.mixing || !Local.track) return;
+    const idle = 1 - Local.cur, d = Local.decks[idle];
+    if(d && d.isTrack && !d.a.paused) return;
+    const want = switchPlanned() && nextPick && nextPick.track ? Lib.tracks.find(x => x.id === nextPick.track.id) : Local.upNext;
+    if(want && (!this.loaded[idle] || this.loaded[idle].id !== want.id)) this.load(idle, want).catch(() => {});
+  },
+  render(){
+    if(!this.built || !isDJ()) return;
+    for(let i = 0; i < 2; i++){
+      const el = $('#deck' + i), t = this.loaded[i], d = Local.decks[i];
+      el.querySelector('.dtitle').textContent = t ? t.title : '曲が入っていません';
+      el.querySelector('.dartist').textContent = t ? (t.artist || '') : `下の一覧の「${'AB'[i]}」で読み込みます`;
+      const m = el.querySelector('.dmood');
+      if(t && MOOD_IDS.includes(t.mood)){ m.textContent = MOODS[t.mood].name; m.style.color = MOODS[t.mood].color; m.style.borderColor = MOODS[t.mood].color; }
+      else { m.textContent = t ? '未分類' : '—'; m.style.color = ''; m.style.borderColor = ''; }
+      const playing = d && d.isTrack && !d.a.paused;
+      el.querySelector('.dplay').textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+      el.querySelector('.dplay').classList.toggle('on', playing);
+      el.classList.toggle('live', Local.cur === i && playing);
+      const b = this.bpm(i); el.querySelector('.dbpm').textContent = b ? b.toFixed(1) + ' BPM' : (t ? '拍ゆるやか' : '— BPM');
+      if(d && d.isTrack){
+        const cur = d.a.currentTime || 0, dur = isFinite(d.a.duration) ? d.a.duration : (t ? t.duration / 1000 : 0);
+        el.querySelector('.dtime').textContent = fmt(cur * 1000);
+        el.querySelector('.drem').textContent = '-' + fmt(Math.max(0, dur - cur) * 1000);
+        this.drawWave(i, dur ? cur / dur : 0);
+      }else{ el.querySelector('.dtime').textContent = '0:00'; el.querySelector('.drem').textContent = '-0:00'; this.drawWave(i, 0); }
+    }
+    if(!this.mixing){
+      const st = $('#djState');
+      st.textContent = autoOn ? (switchPlanned() ? `次は「${MOODS[pendingMood].name}」へ` : 'AUTO MIX') : 'MANUAL';
+    }
+  },
+  drawWave(i, pos){
+    const cv = $('#deck' + i + ' .dwave'), c = cv.getContext('2d'), W = cv.width, H = cv.height, t = this.loaded[i];
+    c.clearRect(0, 0, W, H);
+    if(!t || !t.wave){ c.fillStyle = '#2a1f18'; c.fillRect(0, H / 2 - 1, W, 2); return; }
+    const n = t.wave.length, bw = W / n, col = MOOD_IDS.includes(t.mood) ? MOODS[t.mood].color : '#a8968a';
+    for(let k = 0; k < n; k++){
+      const h = Math.max(1, t.wave[k] / 255 * (H - 6));
+      c.fillStyle = k / n < pos ? col : '#5a4a40';
+      c.fillRect(k * bw, (H - h) / 2, Math.max(1, bw - 0.5), h);
+    }
+    c.fillStyle = '#fff7ef'; c.fillRect(pos * W - 1, 0, 2, H);
+  }
+};
+async function ensureWave(t){   // 波形（曲全体の音の大きさの形）を一度だけ作って保存する
+  if(t.wave) return;
+  try{
+    const rec = await DB.get('blobs', t.id); if(!rec) return;
+    const ab = await Analyzer.decode(rec.blob);
+    const ch = ab.getChannelData(0), N = 300, step = Math.floor(ch.length / N) || 1, w = [];
+    let mx = 1e-6;
+    for(let k = 0; k < N; k++){ let m = 0; const o = k * step; for(let j = 0; j < step; j += 4){ const v = Math.abs(ch[o + j] || 0); if(v > m) m = v; } w.push(m); if(m > mx) mx = m; }
+    t.wave = w.map(v => Math.round(v / mx * 255));
+    await DB.put('meta', t);
+  }catch(e){}
+}
+function renderDJLib(){
+  if(!isDJ()) return;
+  const target = switchPlanned() ? pendingMood : (playingMood || (stableMood && stableMood !== 'none' ? stableMood : null));
+  const tabs = [['auto', '炎のおすすめ' + (target ? '（' + MOODS[target].name + '）' : '')], ['all', 'すべて'], ...MOOD_IDS.map(id => [id, MOODS[id].name])];
+  $('#djTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${DJ.tab === k ? 'sel' : ''}">${n}</button>`).join('');
+  const mood = DJ.tab === 'auto' ? target : DJ.tab === 'all' ? null : DJ.tab;
+  const q = ($('#djSearch').value || '').trim().toLowerCase();
+  let list = Lib.tracks.filter(t => !mood || t.mood === mood);
+  if(q) list = list.filter(t => ((t.title || '') + ' ' + (t.artist || '')).toLowerCase().includes(q));
+  const refB = DJ.bpm(Local.cur);
+  if(refB) list.sort((a, b) => (beatOk(a.feat) ? bpmGap(refB, a.feat.bpm) : 99) - (beatOk(b.feat) ? bpmGap(refB, b.feat.bpm) : 99));
+  else list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ja'));
+  const recId = nextPick && nextPick.track ? nextPick.track.id : Local.upNext && Local.upNext.id;
+  $('#djLibList').innerHTML = !Lib.tracks.length ? '<p class="note">設定の「ダウンロード曲」から曲を取り込んでください。</p>'
+    : list.map(t => {
+        const M = MOODS[t.mood], b = beatOk(t.feat) ? t.feat.bpm + 'BPM' : (t.feat ? '拍ゆるやか' : '');
+        const gap = refB && beatOk(t.feat) ? ` · テンポ差 ${Math.round(bpmGap(refB, t.feat.bpm))}%` : '';
+        return `<div class="djrow${t.id === recId ? ' rec' : ''}" data-id="${t.id}"><div><b>${t.id === recId ? '★ ' : ''}${escapeHtml(t.title)}</b><span class="m">${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${b}${gap}</span></div>
+          <span class="chip" style="color:${M ? M.color : 'var(--mute)'};border-color:${M ? M.color : 'var(--line)'}">${M ? M.name : '未分類'}</span>
+          <span class="m">${fmt(t.duration || 0)}</span><button data-load="0">A</button><button data-load="1">B</button></div>`;
+      }).join('') || '<p class="note">このムードの曲がありません。</p>';
+}
+$('#djTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return; DJ.tab = b.dataset.tab; renderDJLib(); });
+$('#djSearch').addEventListener('input', () => renderDJLib());
+$('#djLibList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-load]'); if(!b) return;
+  const t = Lib.tracks.find(x => x.id === b.closest('.djrow').dataset.id); if(!t) return;
+  Local.unlock();
+  try{ if(await DJ.load(+b.dataset.load, t)) toast(`「${t.title}」を${'AB'[+b.dataset.load]}に読み込みました`); }catch(err){ toast('読み込めません：' + err.message); }
+});
+/* 画面の切り替え（シンプル／DJ） */
+function applyView(){
+  const dj = settings.view === 'dj';
+  $('#viewSel').value = settings.view;
+  document.body.classList.toggle('djmode', dj);
+  const sel = $('#srcSel');
+  sel.querySelector('option[value="guide"]').disabled = dj;
+  if(settings.net !== 'off') sel.querySelector('option[value="spotify"]').disabled = dj;
+  if(dj){
+    DJ.build();
+    if(Local.ctx){ DJ.setXf(DJ.xfPos); Local.master.gain.value = +$('#djMaster').value; [0, 1].forEach(i => DJ.applyEQ(i)); }
+    if(Local.track && !DJ.loaded[Local.cur]) DJ.loaded[Local.cur] = Local.track;
+    DJ.render(); renderDJLib();
+    $('#srcNote').textContent = 'DJ画面：ダウンロード曲を2つのデッキで流します';
+  }else if(Local.ctx){
+    Local.decks.forEach(d => { d.xf.gain.value = 1; d.vol.gain.value = 1; d.low.gain.value = 0; d.mid.gain.value = 0; d.high.gain.value = 0; d.filt.type = 'allpass'; d.a.playbackRate = 1; });
+    Local.master.gain.value = 1;
+  }
+}
+$('#viewSel').addEventListener('change', e => {
+  settings.view = e.target.value;
+  if(settings.view === 'dj' && settings.source !== 'local'){ settings.prevSource = settings.source; settings.source = 'local'; }
+  else if(settings.view === 'simple' && settings.prevSource){ settings.source = settings.prevSource; settings.prevSource = null; }
+  saveSettings();
+  Local.unlock();
+  onModeChange(); applySourceUI(); applyView();
+});
+setInterval(() => { if(isDJ()){ DJ.render(); DJ.autoPreload(); } }, 150);
+setInterval(() => { if(isDJ()) renderDJLib(); }, 3000);
 
 /* ========== 鎮火（焚き火の終わり：音楽・無音の曲・自動選曲・カメラをすべて止める） ========== */
 let offArm = 0;
@@ -2185,6 +2548,7 @@ setInterval(tick, 1000 / FPS);
   drawMap(0, 0);
   applySourceUI();
   await Lib.load();
+  applyView();
   if(mode() !== 'spotify'){ if(!Lib.tracks.length) $('#settings').open = true; }
   else if(tok){ loadDevices(); pollPlayer(); }
   else $('#settings').open = true;
