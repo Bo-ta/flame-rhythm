@@ -137,6 +137,17 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .libtools select{width:auto;padding:7px 8px;font-size:13px}
 .libtools input{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
 .lhead{font-size:13px;font-weight:800;padding:12px 0 4px;letter-spacing:.08em}
+.demoTag,.demoCap,.demobar{display:none}
+body.demo .demoTag{display:block;position:absolute;top:10px;left:10px;z-index:2;font-size:12px;font-weight:900;letter-spacing:.2em;color:#fff;background:rgba(185,28,28,.85);padding:4px 10px;border-radius:4px;pointer-events:none}
+body.demo .demoCap{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff7ef;font-size:clamp(13px,2vw,18px);font-weight:700;line-height:1.5;pointer-events:none;transition:opacity .6s}
+body.demo .demobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#130e0b;border:1px solid #0a0705;border-radius:10px;font-size:13px;color:var(--mute)}
+.dtime{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;min-width:96px}
+.dprog{flex:1;min-width:120px;height:6px;background:#050403;border-radius:3px;overflow:hidden}
+.dprog i{display:block;height:100%;width:0;background:#ef4444}
+.dloop{display:flex;align-items:center;gap:6px;cursor:pointer}
+.dfile{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+body.demo #btnDemo{background:linear-gradient(180deg,#5b1414,#3b0d0d);color:#fff}
+body.demo #btnDemo::before{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:ledblink 1.2s ease-in-out infinite}
 .status{font-size:12px;color:var(--mute);margin-top:8px;min-height:1.4em}
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 14px 14px;max-width:1172px}
 @media (min-width:1200px){details{margin:0 auto 14px}}
@@ -219,6 +230,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
     <div class="cam" id="cam">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
+      <div class="demoTag">DEMO</div>
+      <div class="demoCap" id="demoCap"></div>
       <div class="hint" id="camHint">「カメラ開始」を押して焚き火に向けてください<br>ドラッグで解析範囲を指定できます</div>
     </div>
     <div class="row">
@@ -231,7 +244,15 @@ input[type=range]::-moz-range-thumb{width:18px;height:30px;border-radius:3px;bor
       <button id="btnRoiReset">範囲リセット</button>
       <button id="btnBig">大きく表示</button>
       <button id="btnPip">小窓</button>
+      <button id="btnDemo">デモ</button>
       <button id="btnDark">消灯</button>
+    </div>
+    <div class="demobar" id="demoBar">
+      <span class="dtime" id="demoTime">0:00 / 5:00</span>
+      <div class="dprog"><i id="demoProg"></i></div>
+      <label class="dloop"><input type="checkbox" id="demoLoop" checked> ループ</label>
+      <label class="dfile">焚き火の動画を使う<input type="file" id="demoFile" accept="video/*" hidden></label>
+      <button id="demoStop">デモ終了</button>
     </div>
     <div class="status" id="status"></div>
     <div class="wake" id="wakeBox"><a class="wakebtn" href="spotify:" id="wakeLink">Spotifyアプリを開いて起こす</a><span>開いたらこの画面に戻ってください。自動で再開します</span></div>
@@ -396,7 +417,7 @@ const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, sw
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
-const saveSettings = () => LS.set('settings', settings);
+const saveSettings = () => LS.set('settings', window.__demoSaved ? Object.assign({}, settings, window.__demoSaved) : settings);
 const saveSources = () => LS.set('sources', sources);
 
 function bindRange(id, key, fmt){
@@ -1695,7 +1716,7 @@ async function extinguish(){
   updatePauseBtn(false); showWake(false);
   $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
   renderNowGenre(); renderNext();
-  if(stream) stopCamera();
+  if(Demo.on) stopDemo('鎮火しました'); else if(stream) stopCamera();
   try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock = null;
   if(pipWin){ try{ pipWin.close(); }catch(e){} }
   bigOn = false; BV.bigView.classList.remove('show'); $('#darkView').classList.remove('show');
@@ -1774,6 +1795,169 @@ $('#darkView').addEventListener('click', () => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#darkView').classList.remove('show'); if(!pipWin){ bigOn = false; BV.bigView.classList.remove('show'); } } });
 
+/* ========== デモモード（焚き火の映像を描き、5分の台本で炎の状態とムードを切り替えて見せる） ========== */
+const DEMO_LEN = 300;   // 秒
+const DEMO_SCRIPT = [
+  { t: 0,   size: 0.22, flick: 0.80, cap: '燃え始め。炎はまだ小さく、パチパチと揺れています → 「パチパチ」の曲へ' },
+  { t: 40,  size: 0.85, flick: 0.22, cap: '薪になじんで、炎が大きく穏やかに → 「安定燃焼」の曲へ' },
+  { t: 90,  size: 0.95, flick: 0.88, cap: '薪を足して勢いが出てきました → 「燃え盛り」の曲へ' },
+  { t: 140, size: 0.80, flick: 0.20, cap: '少し落ち着いてきました → 「安定燃焼」に戻ります' },
+  { t: 180, size: 0.97, flick: 0.92, cap: 'もう一度、炎が大きく激しく → 「燃え盛り」' },
+  { t: 230, size: 0.24, flick: 0.78, cap: '薪が燃え進み、炎が小さく → 「パチパチ」' },
+  { t: 268, size: 0.07, flick: 0.10, cap: '火が落ち着いて熾火に → 「熾火」の曲で締めくくり' }
+];
+const Demo = { on: false, scripted: true, t0: 0, size: 0.2, flick: 0.5, saved: null, raf: 0, vid: null, vidUrl: null, phase: -1 };
+function demoTarget(t){
+  let i = DEMO_SCRIPT.length - 1; while(i > 0 && DEMO_SCRIPT[i].t > t) i--;
+  const cur = DEMO_SCRIPT[i], prev = DEMO_SCRIPT[i - 1] || cur;
+  const k = Math.min(1, (t - cur.t) / 6), e = k * k * (3 - 2 * k);   // 6秒かけてなめらかに変化
+  return { size: prev.size + (cur.size - prev.size) * e, flick: prev.flick + (cur.flick - prev.flick) * e, idx: i };
+}
+/* 焚き火の映像（粒子で描く炎） */
+const Fire = {
+  cv: null, ctx: null, parts: [], sparks: [], size: 0.3, flick: 0.3, t: 0,
+  init(){
+    if(this.cv) return;
+    this.cv = document.createElement('canvas'); this.cv.width = 640; this.cv.height = 480;
+    this.ctx = this.cv.getContext('2d');
+    this.ctx.fillStyle = '#070302'; this.ctx.fillRect(0, 0, 640, 480);
+  },
+  step(){
+    const c = this.ctx, W = 640, H = 480, S = this.size, F = this.flick, base = H - 112;
+    this.t++;
+    const T = this.t / 60;
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
+    const gr = c.createRadialGradient(W / 2, base, 10, W / 2, base, 120 + 240 * S);
+    gr.addColorStop(0, `rgba(255,110,30,${0.12 + 0.2 * S + 0.05 * Math.sin(T * 7) * F})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    // 炎の舌（なめらかな揺れ＋揺れの強さに応じた細かいちらつき）
+    const N = 3 + Math.round(4 * S), bw = 50 + 170 * S;
+    const noise = (k, f) => 0.5 * Math.sin(T * 0.9 * f + k * 1.7) + 0.3 * Math.sin(T * 2.3 * f + k * 0.6) + 0.2 * Math.sin(T * 5.1 * f + k * 2.9);
+    const tongue = (x, h, w, sway, col0, col1, alpha) => {
+      const g = c.createLinearGradient(0, base, 0, base - h);
+      g.addColorStop(0, col0); g.addColorStop(1, col1);
+      c.globalAlpha = alpha; c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(x - w / 2, base);
+      c.bezierCurveTo(x - w * 0.75, base - h * 0.35, x + sway * 0.5 - w * 0.22, base - h * 0.78, x + sway, base - h);
+      c.bezierCurveTo(x + sway * 0.5 + w * 0.22, base - h * 0.78, x + w * 0.75, base - h * 0.35, x + w / 2, base);
+      c.closePath(); c.fill();
+    };
+    c.globalCompositeOperation = 'screen';
+    const order = [...Array(N).keys()].sort((a, b) => Math.abs(b - (N - 1) / 2) - Math.abs(a - (N - 1) / 2));   // 外側→内側の順に描く
+    for(const k of order){
+      const pos = N === 1 ? 0 : k / (N - 1) - 0.5;
+      const x = W / 2 + pos * bw + noise(k + 7, 0.7) * 6;
+      const center = 1 - Math.abs(pos) * 1.1;
+      const fast = 0.5 + 1.6 * F;
+      const h = (40 + 250 * S) * (0.55 + 0.45 * center) * (1 + 0.18 * noise(k, fast) * (0.4 + F) + 0.12 * F * Math.sin(T * 13 + k * 3.1));
+      const w = (24 + 46 * S) * (0.8 + 0.3 * center);
+      const sway = noise(k + 3, fast) * (10 + 45 * F) + pos * 18;
+      tongue(x, h, w, sway, 'rgba(255,90,20,1)', 'rgba(170,20,5,0)', 0.75);
+      tongue(x, h * 0.78, w * 0.68, sway * 0.85, 'rgba(255,170,45,1)', 'rgba(255,90,20,0)', 0.85);
+      tongue(x, h * 0.5, w * 0.4, sway * 0.6, 'rgba(255,245,200,1)', 'rgba(255,190,80,0)', 0.9);
+    }
+    c.globalAlpha = 1;
+    // 火の粉（パチパチ）
+    if(Math.random() < 0.02 + 0.35 * F * (0.4 + S)){
+      for(let i = 0; i < 1 + Math.round(Math.random() * 3 * F); i++)
+        this.sparks.push({ x: W / 2 + (Math.random() - 0.5) * bw * 0.6, y: base - 20, vx: (Math.random() - 0.5) * 4 * (0.5 + F), vy: -(3 + Math.random() * 5), life: 0, max: 30 + Math.random() * 40 });
+    }
+    c.globalCompositeOperation = 'lighter';
+    for(let i = this.sparks.length - 1; i >= 0; i--){
+      const sp = this.sparks[i]; sp.life++;
+      if(sp.life > sp.max){ this.sparks.splice(i, 1); continue; }
+      sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06; sp.vx *= 0.98;
+      c.fillStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${1 - sp.life / sp.max})`;
+      c.fillRect(sp.x, sp.y, 2.2, 2.2);
+    }
+    // 薪と熾火
+    c.globalCompositeOperation = 'source-over';
+    const log = (x, y, w, h, ang) => { c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = '#1e120c'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); c.restore(); };
+    log(W / 2 - 62, base + 22, 250, 26, -0.2); log(W / 2 + 62, base + 22, 250, 26, 0.2); log(W / 2, base + 40, 300, 22, 0);
+    c.globalCompositeOperation = 'lighter';
+    for(let i = 0; i < 16; i++){
+      const x = W / 2 + (i - 7.5) * 15 + Math.sin(T / 3 + i) * 2, y = base + 10 + (i % 3) * 6;
+      const g = (0.25 + 0.45 * (1 - S)) * (0.6 + 0.4 * Math.sin(T * (0.8 + i * 0.07) + i));
+      c.fillStyle = `rgba(255,${80 + (i * 13) % 70},25,${g})`;
+      c.beginPath(); c.arc(x, y, 3 + (i % 4), 0, Math.PI * 2); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  },
+  drawVideo(v){   // 自分の焚き火動画をキャンバスに描く（枠いっぱいに合わせる）
+    const c = this.ctx, W = 640, H = 480, vw = v.videoWidth, vh = v.videoHeight;
+    if(!vw) return;
+    const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
+    c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+};
+function demoFrame(now){
+  if(!Demo.on) return;
+  if(Demo.scripted){
+    let t = (now - Demo.t0) / 1000;
+    if(t >= DEMO_LEN){
+      if($('#demoLoop').checked){ Demo.t0 = now; t = 0; Demo.phase = -1; }
+      else { stopDemo('デモが終わりました'); return; }
+    }
+    const tg = demoTarget(t);
+    Demo.size = clamp01(tg.size + Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.53) * 0.02);
+    Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
+    Fire.size = Demo.size; Fire.flick = Demo.flick; Fire.step();
+    if(tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = DEMO_SCRIPT[tg.idx].cap; }
+    $('#demoTime').textContent = fmt(t * 1000) + ' / ' + fmt(DEMO_LEN * 1000);
+    $('#demoProg').style.width = (t / DEMO_LEN * 100) + '%';
+  }else{
+    const v = Demo.vid;
+    if(v && v.readyState >= 2) Fire.drawVideo(v);
+    if(v){ $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000); $('#demoProg').style.width = (v.duration ? v.currentTime / v.duration * 100 : 0) + '%'; }
+  }
+  Demo.raf = requestAnimationFrame(demoFrame);
+}
+async function startDemo(file){
+  if(Demo.on) stopDemo('');
+  if(stream) stopCamera();
+  Fire.init(); Fire.parts = []; Fire.sparks = [];
+  Demo.saved = { hold: settings.hold, minPlay: settings.minPlay, switchMode: settings.switchMode, showMask: settings.showMask };
+  window.__demoSaved = Demo.saved;
+  settings.hold = 4; settings.minPlay = 15; settings.switchMode = 'now';   // 見せるために、切り替えを早めにする（終了時に元に戻す）
+  Demo.scripted = !file;
+  if(Demo.scripted) settings.showMask = false;
+  else{
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.loop = $('#demoLoop').checked;
+    Demo.vidUrl = URL.createObjectURL(file); v.src = Demo.vidUrl; Demo.vid = v;
+    v.onended = () => { if(!$('#demoLoop').checked) stopDemo('動画が終わりました'); };
+    try{ await v.play(); }catch(e){ toast('動画を再生できません：' + e.message); }
+  }
+  stream = Fire.cv.captureStream(30);
+  video.srcObject = stream; video.play().catch(() => {});
+  $('#camHint').style.display = 'none';
+  resetRef(); emaSize = 0; emaFlick = 0;
+  Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1;
+  document.body.classList.add('demo');
+  $('#demoCap').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
+  setTimeout(fitCam, 300);
+  if(!autoOn) $('#btnAuto').click();
+  requestWake();
+  Demo.raf = requestAnimationFrame(demoFrame);
+  status(Demo.scripted ? 'デモ中：5分の台本で炎の様子が変わり、それに合わせて曲が切り替わります' : 'デモ中：焚き火の動画を読み取っています');
+}
+function stopDemo(msg){
+  if(!Demo.on) return;
+  Demo.on = false; cancelAnimationFrame(Demo.raf);
+  if(Demo.saved){ Object.assign(settings, Demo.saved); Demo.saved = null; window.__demoSaved = null; }
+  if(Demo.vid){ Demo.vid.pause(); Demo.vid.removeAttribute('src'); URL.revokeObjectURL(Demo.vidUrl); Demo.vid = null; }
+  stopCamera();
+  document.body.classList.remove('demo');
+  $('#demoCap').textContent = '';
+  if(msg !== '') status(msg || 'デモを終了しました');
+}
+$('#btnDemo').onclick = () => Demo.on ? stopDemo() : startDemo(null);
+$('#demoStop').onclick = () => stopDemo();
+$('#demoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) startDemo(f); });
+$('#demoLoop').addEventListener('change', e => { if(Demo.vid) Demo.vid.loop = e.target.checked; });
+
 /* ========== カメラと炎の解析 ========== */
 const video = $('#video'), overlay = $('#overlay'), octx = overlay.getContext('2d');
 const AW = 96, AH = 72, N = AW * AH, FPS = 12, WIN = FPS * 3;
@@ -1845,11 +2029,11 @@ function fitCam(){
   overlay.width = Math.round(r.width * devicePixelRatio); overlay.height = Math.round(r.height * devicePixelRatio);
 }
 window.addEventListener('resize', fitCam);
-$('#btnCam').onclick = () => stream ? stopCamera() : startCamera();
+$('#btnCam').onclick = () => Demo.on ? stopDemo() : stream ? stopCamera() : startCamera();
 
 async function requestWake(){ try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState !== 'visible' || !stream) return;
+  if(document.visibilityState !== 'visible' || !stream || Demo.on) return;
   requestWake();
   const t = stream.getVideoTracks()[0];
   if(!t || t.readyState === 'ended'){ stopCamera(); startCamera(); }   // 別のアプリから戻ったとき、カメラが切れていたら再開
@@ -1973,6 +2157,8 @@ function tick(){
   let sizeN, flickN, raw;
   if(settings.sim){
     sizeN = +$('#simSize').value; flickN = +$('#simFlick').value; raw = sizeN > 0.02 ? 0.1 : 0;
+  }else if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
+    analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
   }else if(stream){
     const r = analyzeFrame(); if(!r) return;
     hist.push(r); if(hist.length > WIN) hist.shift();
@@ -1986,7 +2172,7 @@ function tick(){
   }else return;
   $('#bSize').style.width = (sizeN * 100) + '%'; $('#bSize').style.setProperty('--w', Math.max(sizeN, 0.01)); $('#vSize').textContent = Math.round(sizeN * 100) + '%';
   $('#bFlick').style.width = (flickN * 100) + '%'; $('#bFlick').style.setProperty('--w', Math.max(flickN, 0.01)); $('#vFlick').textContent = Math.round(flickN * 100) + '%';
-  if(settings.sim || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
+  if(settings.sim || (Demo.on && Demo.scripted) || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
   drawMap(flickN, sizeN);
 }
 setInterval(tick, 1000 / FPS);
