@@ -2155,10 +2155,11 @@ function drawMap(x, y){
 /* ========== メインループ ========== */
 function tick(){
   let sizeN, flickN, raw;
-  if(settings.sim){
-    sizeN = +$('#simSize').value; flickN = +$('#simFlick').value; raw = sizeN > 0.02 ? 0.1 : 0;
-  }else if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
+  const useSim = settings.sim && !Demo.on;   // デモ中はテスト用シミュレーターを使わない
+  if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
     analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
+  }else if(useSim){
+    sizeN = +$('#simSize').value; flickN = +$('#simFlick').value; raw = sizeN > 0.02 ? 0.1 : 0;
   }else if(stream){
     const r = analyzeFrame(); if(!r) return;
     hist.push(r); if(hist.length > WIN) hist.shift();
@@ -2172,7 +2173,7 @@ function tick(){
   }else return;
   $('#bSize').style.width = (sizeN * 100) + '%'; $('#bSize').style.setProperty('--w', Math.max(sizeN, 0.01)); $('#vSize').textContent = Math.round(sizeN * 100) + '%';
   $('#bFlick').style.width = (flickN * 100) + '%'; $('#bFlick').style.setProperty('--w', Math.max(flickN, 0.01)); $('#vFlick').textContent = Math.round(flickN * 100) + '%';
-  if(settings.sim || (Demo.on && Demo.scripted) || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
+  if(useSim || (Demo.on && Demo.scripted) || hist.length >= WIN) decide(sizeN, flickN, raw);   // 最初の3秒は様子見
   drawMap(flickN, sizeN);
 }
 setInterval(tick, 1000 / FPS);
