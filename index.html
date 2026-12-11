@@ -137,7 +137,20 @@ body.guide .nextcard, body.guide .playctl{display:none}
 .libtools select{width:auto;padding:7px 8px;font-size:13px}
 .libtools input{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
 .lhead{font-size:13px;font-weight:800;padding:12px 0 4px;letter-spacing:.08em}
-.demoTag,.demoCap,.demobar{display:none}
+.demoTag,.demoCap,.demobar,.demoCap2{display:none}
+body.demo.djmode .cam .demoCap{display:none}
+body.demo.djmode .demoCap2{display:block;grid-column:2;margin-top:8px;padding:7px 12px;border-left:3px solid #ef4444;background:rgba(0,0,0,.25);border-radius:0 8px 8px 0;color:#fff7ef;font-size:clamp(13px,1.15vw,17px);font-weight:800;line-height:1.5}
+body.demo.djmode main > section.card:first-of-type .demobar{grid-column:2;margin-top:6px;padding:0;background:none;border:none;gap:8px;font-size:11px}
+body.demo.djmode .demobar .dtime{min-width:0;font-size:11px}
+body.demo.djmode .demobar .dprog{min-width:40px}
+body.demo.djmode .demobar #demoStop{padding:4px 10px;font-size:11px}
+body.demo.djmode .demobar #demoStop::before{display:none}
+body.demo.djmode main > section.card:first-of-type .status{display:none}
+body.demo.djmode main > section.card:first-of-type .row button{padding-top:6px;padding-bottom:6px}
+body.djmode main > section.card:first-of-type .row{gap:5px}
+body.djmode main > section.card:first-of-type .row button{font-size:11px;padding-left:16px;padding-right:4px;white-space:nowrap}
+body.djmode main > section.card:first-of-type .row button::before{left:6px}
+body.demo.djmode .demoCap2:empty{display:none}
 body.demo .demoTag{display:block;position:absolute;top:10px;left:10px;z-index:2;font-size:12px;font-weight:900;letter-spacing:.2em;color:#fff;background:rgba(185,28,28,.85);padding:4px 10px;border-radius:4px;pointer-events:none}
 body.demo .demoCap{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff7ef;font-size:clamp(13px,2vw,18px);font-weight:700;line-height:1.5;pointer-events:none;transition:opacity .6s}
 body.demo .demobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#130e0b;border:1px solid #0a0705;border-radius:10px;font-size:13px;color:var(--mute)}
@@ -224,7 +237,7 @@ body.djmode .nowcard, body.djmode .nextcard{display:none}
 .dhead{display:flex;align-items:center;gap:10px}
 .dlabel{font-size:22px;font-weight:900;color:#f97316;width:28px;text-align:center}
 .dtt{flex:1;min-width:0}
-.dtt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtt b{display:block;font-size:15px;white-space:nowrap}
 .dtt span{font-size:12px;color:var(--mute)}
 .dmood{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--mute);white-space:nowrap}
 .dwave{width:100%;height:64px;display:block;margin:10px 0 6px;background:#070504;border-radius:6px;cursor:pointer}
@@ -256,7 +269,7 @@ body.djmode .nowcard, body.djmode .nextcard{display:none}
 .djtabs button.sel::before{background:#f97316;box-shadow:0 0 6px #f97316}
 #djSearch{flex:1;min-width:160px;padding:7px 10px;font-size:13px}
 .djrow{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.djrow b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.djrow b{display:block;font-size:14px;white-space:nowrap}
 .djrow span.m{font-size:12px;color:var(--mute)}
 .djrow button{padding:8px 12px;font-size:12px}
 .djrow button::before{display:none}
@@ -267,10 +280,10 @@ body.djmode .nowcard, body.djmode .nextcard{display:none}
 body.djmode header{padding:8px 16px;gap:16px}
 body.djmode header .srcbar{border:none;padding:0;flex:1;justify-content:center;gap:14px}
 body.djmode header .srcbar #srcNote{display:none}
-body.djmode main{max-width:none;padding:10px 16px;gap:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+body.djmode main{max-width:none;padding:10px 16px;gap:12px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 body.djmode main > section.card:first-of-type{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:start;padding:10px}
 body.djmode main > section.card:first-of-type .cam{grid-row:1 / span 4;height:232px;width:auto;max-width:42vw}
-body.djmode main > section.card:first-of-type .row{grid-column:2;margin-top:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+body.djmode main > section.card:first-of-type .row{grid-column:2;margin-top:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 body.djmode main > section.card:first-of-type .row button{padding:7px 6px 7px 20px;font-size:12px;letter-spacing:0;line-height:1.25}
 body.djmode main > section.card:first-of-type .row button::before{left:8px;width:6px;height:6px;margin-top:-3px}
 body.djmode main > section.card:first-of-type .status{grid-column:2;font-size:11px}
@@ -338,11 +351,12 @@ body.djmode .mixer .mlabel{display:none}
       <button id="btnDemo">デモ</button>
       <button id="btnDark">消灯</button>
     </div>
+    <div class="demoCap2" id="demoCap2"></div>
     <div class="demobar" id="demoBar">
       <span class="dtime" id="demoTime">0:00 / 5:00</span>
       <div class="dprog"><i id="demoProg"></i></div>
       <label class="dloop"><input type="checkbox" id="demoLoop" checked> ループ</label>
-      <label class="dfile">焚き火の動画を使う<input type="file" id="demoFile" accept="video/*" hidden></label>
+      <label class="dfile" title="自分の焚き火の動画で、実際に炎を読み取って見せます">焚き火動画<input type="file" id="demoFile" accept="video/*" hidden></label>
       <button id="demoStop">デモ終了</button>
     </div>
     <div class="status" id="status"></div>
@@ -2063,6 +2077,7 @@ const srcbarHome = document.querySelector('.srcbar').nextElementSibling;
 function applyView(){
   const dj = settings.view === 'dj';
   const sb = document.querySelector('.srcbar'), hdr = document.querySelector('header');
+  $('#btnPlayNow').textContent = dj ? '今すぐ再生' : 'このムードで今すぐ再生';
   if(dj && sb.parentNode !== hdr) hdr.insertBefore(sb, hdr.querySelector('.hright'));   // DJ画面では見出しの行にまとめて縦を節約
   if(!dj && sb.parentNode === hdr) document.body.insertBefore(sb, srcbarHome);
   $('#viewSel').value = settings.view;
@@ -2312,7 +2327,7 @@ function demoFrame(now){
     Demo.size = clamp01(tg.size + Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.53) * 0.02);
     Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
     Fire.size = Demo.size; Fire.flick = Demo.flick; Fire.step();
-    if(tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = DEMO_SCRIPT[tg.idx].cap; }
+    if(tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = $('#demoCap2').textContent = DEMO_SCRIPT[tg.idx].cap; }
     $('#demoTime').textContent = fmt(t * 1000) + ' / ' + fmt(DEMO_LEN * 1000);
     $('#demoProg').style.width = (t / DEMO_LEN * 100) + '%';
   }else{
@@ -2344,7 +2359,7 @@ async function startDemo(file){
   resetRef(); emaSize = 0; emaFlick = 0;
   Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1;
   document.body.classList.add('demo');
-  $('#demoCap').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
+  $('#demoCap').textContent = $('#demoCap2').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
   setTimeout(fitCam, 300);
   if(!autoOn) $('#btnAuto').click();
   requestWake();
@@ -2358,7 +2373,7 @@ function stopDemo(msg){
   if(Demo.vid){ Demo.vid.pause(); Demo.vid.removeAttribute('src'); URL.revokeObjectURL(Demo.vidUrl); Demo.vid = null; }
   stopCamera();
   document.body.classList.remove('demo');
-  $('#demoCap').textContent = '';
+  $('#demoCap').textContent = $('#demoCap2').textContent = '';
   if(msg !== '') status(msg || 'デモを終了しました');
 }
 $('#btnDemo').onclick = () => Demo.on ? stopDemo() : startDemo(null);
