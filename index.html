@@ -262,6 +262,46 @@ body.djmode .nowcard, body.djmode .nextcard{display:none}
 .djrow button::before{display:none}
 .djrow .chip{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;border:1.5px solid}
 .djrow.rec{background:rgba(249,115,22,.06)}
+
+/* ===== DJ画面：横長のレイアウト（1画面に収める） ===== */
+body.djmode header{padding:8px 16px;gap:16px}
+body.djmode header .srcbar{border:none;padding:0;flex:1;justify-content:center;gap:14px}
+body.djmode header .srcbar #srcNote{display:none}
+body.djmode main{max-width:none;padding:10px 16px;gap:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+body.djmode main > section.card:first-of-type{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:start;padding:10px}
+body.djmode main > section.card:first-of-type .cam{grid-row:1 / span 4;height:232px;width:auto;max-width:42vw}
+body.djmode main > section.card:first-of-type .row{grid-column:2;margin-top:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+body.djmode main > section.card:first-of-type .row button{padding:7px 6px 7px 20px;font-size:12px;letter-spacing:0;line-height:1.25}
+body.djmode main > section.card:first-of-type .row button::before{left:8px;width:6px;height:6px;margin-top:-3px}
+body.djmode main > section.card:first-of-type .status{grid-column:2;font-size:11px}
+body.djmode main > section.card:first-of-type .demobar,body.djmode main > section.card:first-of-type .wake{grid-column:1 / -1}
+body.djmode main > section.card:nth-of-type(2){padding:10px 12px}
+body.djmode .mood .dot{width:34px;height:34px}
+body.djmode .mood .name{font-size:22px}
+body.djmode .mood .sub{font-size:10px}
+body.djmode .meter{margin-top:6px}
+body.djmode .tune{margin-top:6px;grid-template-columns:minmax(110px,128px) 1fr;gap:12px}
+body.djmode .tune .map{max-width:128px}
+body.djmode .knobs{gap:6px}
+body.djmode .knob svg{width:42px;height:42px}
+body.djmode .kn{display:none}
+body.djmode .djconsole{padding:10px;gap:12px;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr)}
+body.djmode .deck{padding:10px}
+body.djmode .dwave{height:48px;margin:6px 0 4px}
+body.djmode .dctl{margin:6px 0}
+body.djmode .dctl button{padding:8px 8px 8px 22px;font-size:13px}
+body.djmode .deq{margin:4px 0}
+body.djmode .deq .knob svg{width:40px;height:40px}
+body.djmode .drow input[type=range]{height:26px}
+.mlogo{display:none}
+body.djmode .mlogo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px}
+body.djmode .mlogo img{height:60px;width:auto;filter:drop-shadow(0 0 14px rgba(249,115,22,.25))}
+body.djmode .mlogo span{font-size:13px;font-weight:800;letter-spacing:.3em;color:#e9ddd2}
+body.djmode .mixer{gap:6px;padding:10px}
+body.djmode #djMixNow{padding:8px 10px 8px 24px}
+body.djmode .mlogo{padding:0}
+body.djmode .mixer .mnote{display:none}
+body.djmode .mixer .mlabel{display:none}
 </style>
 </head>
 <body>
@@ -1776,10 +1816,11 @@ const DJ = {
       <div class="drow"><span>VOL</span><input type="range" min="0" max="1" step="0.01" value="1" data-act="vol"><span class="dtv dvv">100%</span></div>
     </div>`;
     $('#djConsole').innerHTML = deck(0) + `<div class="mixer">
+        <div class="mlogo"><img src="${document.querySelector('.brand img').src}" alt="TAKIBIBA Radio"><span>TAKIBIBA RADIO</span></div>
         <div class="mlabel">MIXER</div>
         <div class="drow"><span>MASTER</span><input type="range" id="djMaster" min="0" max="1" step="0.01" value="${LS.get('djMaster', 0.9)}"></div>
         <div class="drow"><span>MIX</span><select id="djLen"><option value="4">4秒</option><option value="8">8秒</option><option value="16">16秒</option><option value="32">32秒</option></select></div>
-        <button id="djMixNow">⇄ MIX（もう一方へつなぐ）</button>
+        <button id="djMixNow" title="もう一方のデッキへ、テンポを合わせて自動でつなぎます">⇄ MIX</button>
         <div class="xfwrap"><span>A</span><input type="range" id="djXf" min="0" max="1" step="0.01" value="0"><span>B</span></div>
         <div class="mstate" id="djState"></div>
         <div class="mnote">「自動選曲 ON」で、炎のムードに合わせて次の曲を空いているデッキに読み込み、テンポを合わせて自動でつなぎます（低音も入れ替えます）。OFFにすると、すべて手で操作できます。</div>
@@ -2018,8 +2059,12 @@ $('#djLibList').addEventListener('click', async e => {
   try{ if(await DJ.load(+b.dataset.load, t)) toast(`「${t.title}」を${'AB'[+b.dataset.load]}に読み込みました`); }catch(err){ toast('読み込めません：' + err.message); }
 });
 /* 画面の切り替え（シンプル／DJ） */
+const srcbarHome = document.querySelector('.srcbar').nextElementSibling;
 function applyView(){
   const dj = settings.view === 'dj';
+  const sb = document.querySelector('.srcbar'), hdr = document.querySelector('header');
+  if(dj && sb.parentNode !== hdr) hdr.insertBefore(sb, hdr.querySelector('.hright'));   // DJ画面では見出しの行にまとめて縦を節約
+  if(!dj && sb.parentNode === hdr) document.body.insertBefore(sb, srcbarHome);
   $('#viewSel').value = settings.view;
   document.body.classList.toggle('djmode', dj);
   const sel = $('#srcSel');
