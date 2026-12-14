@@ -148,6 +148,9 @@ body.djmode.dm-open main > section.card:first-of-type .demomenu{grid-column:2;ma
 .dmopts label{display:flex;align-items:center;gap:6px}
 .dmopts select{width:auto;padding:5px 8px;font-size:12px}
 .dmnote{margin:8px 0 0;font-size:11px;line-height:1.55}
+.dmvid{display:flex;align-items:center;gap:8px}
+.dmvid button{padding:5px 12px 5px 22px;font-size:12px}
+#dmVidName{font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmbtns{display:flex;gap:8px;margin-top:8px}
 .dmbtns button{padding:7px 18px 7px 26px}
 .dkind{font-weight:800;color:#fca5a5;letter-spacing:.05em}
@@ -411,6 +414,8 @@ body.djmode .mixer .mlabel{display:none}
         <button data-kind="practice"><b>プラクティス</b><small>djay練習・ランダム</small></button>
       </div>
       <div class="dmopts">
+        <label id="dmFireRow">炎 <select id="dmFire"><option value="draw">絵の炎</option><option value="video">自分の焚き火動画</option></select></label>
+        <span id="dmVidRow" class="dmvid"><button id="dmVidPick" type="button">動画を選ぶ</button><span id="dmVidName">未選択</span><input type="file" id="dmVidFile" accept="video/*" hidden></span>
         <label id="dmTimeRow">時間 <select id="dmTime"><option value="0">制限なし</option><option value="15">15分</option><option value="30">30分</option><option value="45">45分</option><option value="60">60分</option><option value="90">90分</option><option value="120">2時間</option><option value="180">3時間</option></select></label>
         <label id="dmGapRow">変化の間隔 <select id="dmGap"><option value="short">短め（1〜3分）</option><option value="mid">普通（2〜5分）</option><option value="long">長め（4〜8分）</option></select></label>
       </div>
@@ -588,7 +593,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8, demoKind:'short', demoMin:60, practiceGap:'mid' }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8, demoKind:'short', demoMin:60, practiceGap:'mid', demoFire:'draw' }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -2488,14 +2493,19 @@ function demoFrame(now){
   }else{
     const v = Demo.vid;
     if(v && v.readyState >= 2) Fire.drawVideo(v);
-    if(v){ $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000); $('#demoProg').style.width = (v.duration ? v.currentTime / v.duration * 100 : 0) + '%'; }
+    if(v && Demo.kind === 'long'){   // ロング×動画：経過時間で表示し、時間になったら音を下げて終える
+      const t = (now - Demo.t0) / 1000, L = Demo.len;
+      if(L && t >= L){ stopDemo('ロングデモが終わりました', false, 6); return; }
+      $('#demoTime').textContent = fmt(t * 1000) + ' / ' + (L ? fmt(L * 1000) : '制限なし');
+      $('#demoProg').style.width = (L ? t / L * 100 : 0) + '%';
+    }else if(v){ $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000); $('#demoProg').style.width = (v.duration ? v.currentTime / v.duration * 100 : 0) + '%'; }
   }
   Demo.raf = requestAnimationFrame(demoFrame);
 }
 async function startDemo(file, kind){
   if(Demo.on) stopDemo('', true);
   closeDemoMenu();
-  kind = file ? 'short' : (kind || 'short');
+  kind = kind || 'short'; if(kind === 'practice') file = null;
   if(stream) stopCamera();
   await resetToStart(0);   // 前の曲やムードの状態を消してから始める（2回目でも最初のムードから曲が流れるように）
   Fire.init(); Fire.parts = []; Fire.sparks = [];
@@ -2515,9 +2525,9 @@ async function startDemo(file, kind){
   if(Demo.scripted) settings.showMask = false;
   else{
     const v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.loop = $('#demoLoop').checked;
+    v.muted = true; v.playsInline = true; v.loop = kind === 'long' || $('#demoLoop').checked;   // ロングは常にループ
     Demo.vidUrl = URL.createObjectURL(file); v.src = Demo.vidUrl; Demo.vid = v;
-    v.onended = () => { if(!$('#demoLoop').checked) stopDemo('動画が終わりました'); };
+    v.onended = () => { if(Demo.kind === 'short' && !$('#demoLoop').checked) stopDemo('動画が終わりました'); };
     try{ await v.play(); }catch(e){ toast('動画を再生できません：' + e.message); }
   }
   stream = Fire.cv.captureStream(30);
@@ -2529,13 +2539,13 @@ async function startDemo(file, kind){
   ['short', 'long', 'practice'].forEach(k => document.body.classList.toggle('demo-' + k, k === kind));
   $('#demoTag').textContent = kind === 'short' ? 'DEMO' : kind === 'long' ? 'LONG' : 'PRACTICE';
   $('#demoKindLbl').textContent = DEMO_KIND_NAME[kind];
-  $('#demoCap').textContent = $('#demoCap2').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
+  $('#demoCap').textContent = $('#demoCap2').textContent = Demo.scripted || kind !== 'short' ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
   setTimeout(fitCam, 300);
   if(!autoOn && kind !== 'practice') $('#btnAuto').click();
   requestWake();
   Demo.raf = requestAnimationFrame(demoFrame);
   const lim = Demo.len ? `（${Math.round(Demo.len / 60)}分。最後は熾火に向かって終わります）` : '（時間制限なし）';
-  status(!Demo.scripted ? 'デモ中：焚き火の動画を読み取っています'
+  status(!Demo.scripted ? (kind === 'long' ? 'ロングデモ中：焚き火の動画を読み取り、曲の終わりでムードを切り替えます' + lim : 'デモ中：焚き火の動画を読み取っています')
     : kind === 'short' ? 'デモ中：5分の台本で炎の様子が変わり、それに合わせて曲が切り替わります'
     : kind === 'long' ? 'ロングデモ中：普通の焚き火のように炎が変わり、曲の終わりでムードを切り替えます' + lim
     : 'プラクティス中：炎のムードがランダムに変わります。案内に合わせてdjayでつないでください' + lim);
@@ -2600,18 +2610,35 @@ function renderDemoMenu(){
   document.querySelectorAll('.dmkinds button').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
   $('#dmTimeRow').style.display = k === 'short' ? 'none' : '';
   $('#dmGapRow').style.display = k === 'practice' ? '' : 'none';
+  const useVid = k !== 'practice' && settings.demoFire === 'video';
+  $('#dmFireRow').style.display = k === 'practice' ? 'none' : '';   // プラクティスはランダムに変えるので、絵の炎だけ
+  $('#dmFire').value = settings.demoFire || 'draw';
+  $('#dmVidRow').style.display = useVid ? '' : 'none';
+  $('#dmVidName').textContent = demoPickFile ? demoPickFile.name : '未選択';
   $('#dmTime').value = String(settings.demoMin ?? 60); $('#dmGap').value = settings.practiceGap || 'mid';
   $('#dmNote').textContent = k === 'short' ? '説明文付きで、5分間に炎とムードの切り替えを一通り見せます（ループできます）。'
     : k === 'long' ? '説明なしで、燃え始め→安定→燃え盛り…と普通の焚き火のように変化します。曲の終わりでムードを切り替えるので、曲をちゃんと聴かせられます。'
     : 'TAKIBIBA Radioは音を出さず「DJ案内」になります。炎のムードがランダムに変わるので、表示されるおすすめ曲をdjayでつなぐ練習ができます（終わると元の画面に戻ります）。';
-  if(k !== 'short' && +settings.demoMin) $('#dmNote').textContent += ' 終わりが近づくと、熾火に向かって終わります。';
+  if(useVid) $('#dmNote').textContent = k === 'short'
+    ? '自分の焚き火動画をループ再生し、実際の炎を読み取ってムードを判定します（説明文なし・切り替え早め）。'
+    : '自分の焚き火動画をループ再生し、実際の炎を読み取ってムードを判定します。説明なしで、曲の終わりで切り替えます。' + (+settings.demoMin ? ' 時間になったら、音をゆっくり下げて終わります。' : '');
+  else if(k !== 'short' && +settings.demoMin) $('#dmNote').textContent += ' 終わりが近づくと、熾火に向かって終わります。';
 }
 function openDemoMenu(){ renderDemoMenu(); document.body.classList.add('dm-open'); }
 function closeDemoMenu(){ document.body.classList.remove('dm-open'); }
 document.querySelectorAll('.dmkinds button').forEach(b => b.addEventListener('click', () => { settings.demoKind = b.dataset.kind; saveSettings(); renderDemoMenu(); }));
 $('#dmTime').addEventListener('change', e => { settings.demoMin = +e.target.value; saveSettings(); renderDemoMenu(); });
 $('#dmGap').addEventListener('change', e => { settings.practiceGap = e.target.value; saveSettings(); });
-$('#dmStart').onclick = () => startDemo(null, settings.demoKind || 'short');
+let demoPickFile = null;   // 選んだ焚き火動画（ページを開いている間だけ覚えておく）
+$('#dmFire').addEventListener('change', e => { settings.demoFire = e.target.value; saveSettings(); renderDemoMenu(); if(e.target.value === 'video' && !demoPickFile) $('#dmVidFile').click(); });
+$('#dmVidPick').onclick = () => $('#dmVidFile').click();
+$('#dmVidFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ demoPickFile = f; renderDemoMenu(); if(demoStartWaiting){ demoStartWaiting = false; $('#dmStart').click(); } } });
+let demoStartWaiting = false;
+$('#dmStart').onclick = () => {
+  const k = settings.demoKind || 'short', useVid = k !== 'practice' && settings.demoFire === 'video';
+  if(useVid && !demoPickFile){ demoStartWaiting = true; $('#dmVidFile').click(); return; }   // 動画がまだなら、選んでから始める
+  startDemo(useVid ? demoPickFile : null, k);
+};
 $('#dmCancel').onclick = closeDemoMenu;
 $('#btnDemo').onclick = () => Demo.on ? stopDemo() : document.body.classList.contains('dm-open') ? closeDemoMenu() : openDemoMenu();
 $('#demoStop').onclick = () => stopDemo();
@@ -2817,6 +2844,7 @@ function tick(){
   let sizeN, flickN, raw;
   const useSim = settings.sim && !Demo.on;   // デモ中はテスト用シミュレーターを使わない
   if(Demo.on && Demo.scripted && document.hidden) demoUpdate(performance.now());   // 画面が隠れていても炎の流れは進める
+  if(Demo.on && !Demo.scripted && Demo.kind === 'long' && Demo.len && (performance.now() - Demo.t0) / 1000 >= Demo.len) stopDemo('ロングデモが終わりました', false, 6);
   if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
     analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
   }else if(useSim){
