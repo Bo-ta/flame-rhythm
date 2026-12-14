@@ -166,7 +166,22 @@ body.djmode main > section.card:first-of-type .row{gap:5px}
 body.djmode main > section.card:first-of-type .row button{font-size:11px;padding-left:16px;padding-right:4px;white-space:nowrap}
 body.djmode main > section.card:first-of-type .row button::before{left:6px}
 body.demo.djmode .demoCap2:empty{display:none}
-body.demo .demoTag{display:block;position:absolute;top:10px;left:10px;z-index:2;font-size:12px;font-weight:900;letter-spacing:.2em;color:#fff;background:rgba(185,28,28,.85);padding:4px 10px;border-radius:4px;pointer-events:none}
+body.demo .demoTag{display:block;position:absolute;inset:0;z-index:2;pointer-events:none;font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* カメラのファインダー風：ここに焚き火のカメラ映像が映ることを伝える */
+.camHud .vf{position:absolute;width:22px;height:22px;border:2px solid rgba(255,255,255,.75);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+.camHud .tl{top:10px;left:10px;border-right:none;border-bottom:none}
+.camHud .tr{top:10px;right:10px;border-left:none;border-bottom:none}
+.camHud .bl{bottom:10px;left:10px;border-right:none;border-top:none}
+.camHud .br{bottom:10px;right:10px;border-left:none;border-top:none}
+.camHud .hudL{position:absolute;top:16px;left:40px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.18em}
+.camHud .rec{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:recBlink 1s steps(1) infinite}
+.camHud em{font-style:normal;font-size:10px;letter-spacing:.16em;padding:2px 7px;border:1px solid rgba(239,68,68,.9);color:#fecaca;border-radius:3px;background:rgba(127,29,29,.45)}
+.camHud .hudR{position:absolute;top:16px;right:40px;font-size:12px;letter-spacing:.08em;color:rgba(255,255,255,.85)}
+@keyframes recBlink{50%{opacity:.15}}
+body.djmode .camHud .vf{width:16px;height:16px}
+body.djmode .camHud .hudL{top:12px;left:32px;font-size:10px;gap:5px}
+body.djmode .camHud .hudR{top:12px;right:32px;font-size:10px}
+body.djmode .camHud em{font-size:9px;padding:1px 5px}
 body.demo .demoCap{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff7ef;font-size:clamp(13px,2vw,18px);font-weight:700;line-height:1.5;pointer-events:none;transition:opacity .6s}
 body.demo .demobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#130e0b;border:1px solid #0a0705;border-radius:10px;font-size:13px;color:var(--mute)}
 .dtime{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;min-width:96px}
@@ -329,11 +344,22 @@ body.djmode .deq .knob svg{width:40px;height:40px}
 body.djmode .drow input[type=range]{height:26px}
 .mlogo{display:none}
 body.djmode .mlogo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 2px}
+/* 真ん中のロゴ：内側から灯りがにじむ、四角い光るパネル */
+body.djmode .mixer .mlogo{position:relative;padding:12px 8px 10px;border-radius:8px;border:1px solid rgba(251,146,60,.35);
+  background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(249,115,22,.28),rgba(124,45,18,.18) 55%,rgba(10,6,4,.92) 100%),#0d0806;
+  box-shadow:0 0 18px rgba(249,115,22,.28),0 0 42px rgba(249,115,22,.12),inset 0 0 22px rgba(249,115,22,.22),inset 0 1px 0 rgba(255,237,213,.12);
+  animation:panelGlow 5s ease-in-out infinite}
+body.djmode .mixer .mlogo::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 40%)}
+body.djmode .mixer .mlogo img{filter:drop-shadow(0 0 6px rgba(253,186,116,.55)) drop-shadow(0 0 16px rgba(249,115,22,.35))}
+body.djmode .mixer .mlogo span{color:#fff1e3;text-shadow:0 0 6px rgba(253,186,116,.8),0 0 16px rgba(249,115,22,.55)}
+@keyframes panelGlow{0%,100%{box-shadow:0 0 14px rgba(249,115,22,.22),0 0 34px rgba(249,115,22,.08),inset 0 0 18px rgba(249,115,22,.18),inset 0 1px 0 rgba(255,237,213,.12)}
+  50%{box-shadow:0 0 24px rgba(249,115,22,.4),0 0 56px rgba(249,115,22,.18),inset 0 0 28px rgba(249,115,22,.3),inset 0 1px 0 rgba(255,237,213,.12)}}
 body.djmode .mlogo img{height:60px;width:auto;filter:drop-shadow(0 0 14px rgba(249,115,22,.25))}
 body.djmode .mlogo span{font-size:13px;font-weight:800;letter-spacing:.3em;color:#e9ddd2}
 body.djmode .mixer{gap:6px;padding:10px}
 body.djmode #djMixNow{padding:8px 10px 8px 24px}
 body.djmode .mlogo{padding:0}
+body.djmode .mixer .mlogo{padding:10px 8px 9px}
 body.djmode .mixer .mnote{display:none}
 body.djmode .mixer .mlabel{display:none}
 </style>
@@ -355,7 +381,11 @@ body.djmode .mixer .mlabel{display:none}
     <div class="cam" id="cam">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
-      <div class="demoTag" id="demoTag">DEMO</div>
+      <div class="demoTag camHud" aria-hidden="true">
+        <i class="vf tl"></i><i class="vf tr"></i><i class="vf bl"></i><i class="vf br"></i>
+        <div class="hudL"><span class="rec"></span>FIRE CAM<em id="demoTag">DEMO</em></div>
+        <div class="hudR" id="camTc">00:00:00:00</div>
+      </div>
       <div class="demoCap" id="demoCap"></div>
       <div class="hint" id="camHint">「カメラ開始」を押して焚き火に向けてください<br>ドラッグで解析範囲を指定できます</div>
     </div>
@@ -2450,6 +2480,8 @@ const Fire = {
 };
 function demoFrame(now){
   if(!Demo.on) return;
+  { const e = Math.max(0, now - Demo.t0) / 1000, p2 = n => String(Math.floor(n)).padStart(2, '0');   // カメラ風のタイムコード
+    $('#camTc').textContent = `${p2(e / 3600)}:${p2(e / 60 % 60)}:${p2(e % 60)}:${p2(e * 30 % 30)}`; }
   if(Demo.scripted){
     demoUpdate(now); if(!Demo.on) return;
     Fire.size = Demo.size; Fire.flick = Demo.flick; Fire.step();
@@ -2495,7 +2527,7 @@ async function startDemo(file, kind){
   Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1;
   document.body.classList.add('demo');
   ['short', 'long', 'practice'].forEach(k => document.body.classList.toggle('demo-' + k, k === kind));
-  $('#demoTag').textContent = kind === 'short' ? 'DEMO' : kind === 'long' ? 'LONG DEMO' : 'PRACTICE';
+  $('#demoTag').textContent = kind === 'short' ? 'DEMO' : kind === 'long' ? 'LONG' : 'PRACTICE';
   $('#demoKindLbl').textContent = DEMO_KIND_NAME[kind];
   $('#demoCap').textContent = $('#demoCap2').textContent = Demo.scripted ? '' : '自分の焚き火動画で、実際に炎を読み取っています';
   setTimeout(fitCam, 300);
