@@ -160,7 +160,8 @@ body.demo.djmode .cam .demoCap{display:none}
 body.demo.djmode .demoCap2{display:block;grid-column:2;margin-top:8px;padding:7px 12px;border-left:3px solid #ef4444;background:rgba(0,0,0,.25);border-radius:0 8px 8px 0;color:#fff7ef;font-size:clamp(13px,1.15vw,17px);font-weight:800;line-height:1.5}
 body.demo.djmode main > section.card:first-of-type .demobar{grid-column:2;margin-top:6px;padding:0;background:none;border:none;gap:8px;font-size:11px}
 body.demo.djmode .demobar .dtime{min-width:0;font-size:11px}
-body.demo.djmode .demobar .dprog{min-width:40px}
+body.demo.djmode .demobar .dprog{min-width:40px;flex:1 1 100%;order:10}
+body.demo.djmode .demobar .dfile{display:none}
 body.demo.djmode .demobar #demoStop{padding:4px 10px;font-size:11px}
 body.demo.djmode .demobar #demoStop::before{display:none}
 body.demo.djmode main > section.card:first-of-type .status{display:none}
@@ -188,8 +189,13 @@ body.djmode .camHud em{font-size:9px;padding:1px 5px}
 body.demo .demoCap{display:block;position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff7ef;font-size:clamp(13px,2vw,18px);font-weight:700;line-height:1.5;pointer-events:none;transition:opacity .6s}
 body.demo .demobar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#130e0b;border:1px solid #0a0705;border-radius:10px;font-size:13px;color:var(--mute)}
 .dtime{font-family:"SF Mono",ui-monospace,Menlo,monospace;color:#f8c98a;min-width:96px}
-.dprog{flex:1;min-width:120px;height:6px;background:#050403;border-radius:3px;overflow:hidden}
-.dprog i{display:block;height:100%;width:0;background:#ef4444}
+.dprog{flex:1;min-width:120px;height:18px;position:relative;cursor:pointer;touch-action:none;background:linear-gradient(transparent 6px,#050403 6px,#050403 12px,transparent 12px)}
+.dprog i{position:absolute;left:0;top:6px;height:6px;width:0;background:#ef4444;border-radius:3px}
+.dprog b{position:absolute;top:3px;left:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fde68a;box-shadow:0 0 0 2px #7f1d1d,0 0 8px rgba(239,68,68,.7);transition:transform .1s}
+.dprog:hover b,.dprog.drag b{transform:scale(1.35)}
+.dpause{padding:3px 10px !important;font-size:11px;letter-spacing:-.1em;min-width:34px}
+.dpause::before{display:none}
+.dpause.paused{color:#86efac}
 .dloop{display:flex;align-items:center;gap:6px;cursor:pointer}
 .dfile{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 body.demo #btnDemo{background:linear-gradient(180deg,#5b1414,#3b0d0d);color:#fff}
@@ -423,8 +429,9 @@ body.djmode .mixer .mlabel{display:none}
       <div class="dmbtns"><button id="dmStart" class="primary">スタート</button><button id="dmCancel">閉じる</button></div>
     </div>
     <div class="demobar" id="demoBar">
+      <button id="demoPause" class="dpause" title="一時停止すると、その場面の炎のまま止まります（つまみの調整用）">❚❚</button>
       <span class="dkind" id="demoKindLbl">ショート</span><span class="dtime" id="demoTime">0:00 / 5:00</span>
-      <div class="dprog"><i id="demoProg"></i></div>
+      <div class="dprog" id="demoSeek" title="ドラッグで好きな場面へ移動"><i id="demoProg"></i><b id="demoThumb"></b></div>
       <label class="dloop" id="demoLoopLbl"><input type="checkbox" id="demoLoop" checked> ループ</label>
       <label class="dfile" title="自分の焚き火の動画で、実際に炎を読み取って見せます">焚き火動画<input type="file" id="demoFile" accept="video/*" hidden></label>
       <button id="demoStop">デモ終了</button>
@@ -2322,7 +2329,7 @@ const DEMO_SCRIPT = [
   { t: 230, size: 0.24, flick: 0.78, cap: '薪が燃え進み、炎が小さく → 「パチパチ」' },
   { t: 268, size: 0.07, flick: 0.10, cap: '火が落ち着いて熾火に → 「熾火」の曲で締めくくり' }
 ];
-const Demo = { on: false, kind: 'short', len: DEMO_LEN, plan: [], elapsed: 0, scripted: true, t0: 0, size: 0.2, flick: 0.5, saved: null, raf: 0, vid: null, vidUrl: null, phase: -1 };
+const Demo = { on: false, paused: false, pausedAt: 0, kind: 'short', len: DEMO_LEN, plan: [], elapsed: 0, scripted: true, t0: 0, size: 0.2, flick: 0.5, saved: null, raf: 0, vid: null, vidUrl: null, phase: -1 };
 /* ロング／プラクティス用：炎の流れ（ムードの区間）を作る */
 const DEMO_KIND_NAME = { short:'ショート', long:'ロング', practice:'プラクティス' };
 const FIRE_LOOK = {   // ムードごとの炎の大きさ・ゆらぎの範囲
@@ -2389,9 +2396,38 @@ function demoTarget(t){
   }
   return { size, flick, idx: i };
 }
+function demoElapsed(now){ return ((Demo.paused ? Demo.pausedAt : now) - Demo.t0) / 1000; }
+function demoSpan(){ return Demo.len || 3600; }   // 制限なしのときは、バーを1時間分として扱う
+function demoSeek(frac){   // バーの位置（0〜1）の場面へ移動
+  frac = Math.min(1, Math.max(0, frac));
+  const now = performance.now();
+  if(!Demo.scripted){ const v = Demo.vid; if(v && v.duration) v.currentTime = Math.min(v.duration - 0.05, frac * v.duration); }
+  else{
+    const t = Math.min(frac * demoSpan(), demoSpan() - 0.5);
+    Demo.t0 = (Demo.paused ? Demo.pausedAt : now) - t * 1000; Demo.phase = -1;
+    demoUpdate(now);
+  }
+}
+function demoPauseToggle(force){
+  const p = force ?? !Demo.paused, now = performance.now();
+  if(p === Demo.paused) return;
+  if(p){ Demo.pausedAt = now; Demo.vid?.pause(); }
+  else{ Demo.t0 += now - Demo.pausedAt; Demo.vid?.play().catch(() => {}); }
+  Demo.paused = p;
+  const b = $('#demoPause'); b.textContent = p ? '▶' : '❚❚'; b.classList.toggle('paused', p);
+  status(p ? '一時停止中：炎はこの場面のまま。つまみを調整してみてください' : 'デモを再開しました');
+}
+$('#demoPause').onclick = () => demoPauseToggle();
+{ const bar = $('#demoSeek'); let drag = false;
+  const at = e => { const r = bar.getBoundingClientRect(); demoSeek((e.clientX - r.left) / r.width); };
+  bar.addEventListener('pointerdown', e => { if(!Demo.on) return; drag = true; bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); at(e); });
+  bar.addEventListener('pointermove', e => { if(drag) at(e); });
+  const end = () => { drag = false; bar.classList.remove('drag'); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+}
 function demoUpdate(now){   // 炎の状態を進める（画面が隠れていても tick から呼ばれて進む）
   if(!Demo.on || !Demo.scripted) return;
-  let t = (now - Demo.t0) / 1000;
+  let t = demoElapsed(now);
   const L = Demo.len;
   if(L && t >= L){
     if(Demo.kind === 'short' && $('#demoLoop').checked){ Demo.t0 = now; t = 0; Demo.phase = -1; }
@@ -2402,8 +2438,9 @@ function demoUpdate(now){   // 炎の状態を進める（画面が隠れてい�
   Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
   if(Demo.kind === 'short' && tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = $('#demoCap2').textContent = DEMO_SCRIPT[tg.idx].cap; }
   $('#demoTime').textContent = fmt(t * 1000) + ' / ' + (L ? fmt(L * 1000) : '制限なし');
-  $('#demoProg').style.width = (L ? t / L * 100 : 0) + '%';
+  setDemoBar(t / demoSpan());
 }
+function setDemoBar(f){ const w = Math.min(100, Math.max(0, f * 100)) + '%'; $('#demoProg').style.width = w; $('#demoThumb').style.left = w; }
 /* 焚き火の映像（粒子で描く炎） */
 const Fire = {
   cv: null, ctx: null, parts: [], sparks: [], size: 0.3, flick: 0.3, t: 0,
@@ -2485,7 +2522,7 @@ const Fire = {
 };
 function demoFrame(now){
   if(!Demo.on) return;
-  { const e = Math.max(0, now - Demo.t0) / 1000, p2 = n => String(Math.floor(n)).padStart(2, '0');   // カメラ風のタイムコード
+  { const e = Math.max(0, demoElapsed(now)), p2 = n => String(Math.floor(n)).padStart(2, '0');   // カメラ風のタイムコード
     $('#camTc').textContent = `${p2(e / 3600)}:${p2(e / 60 % 60)}:${p2(e % 60)}:${p2(e * 30 % 30)}`; }
   if(Demo.scripted){
     demoUpdate(now); if(!Demo.on) return;
@@ -2494,11 +2531,11 @@ function demoFrame(now){
     const v = Demo.vid;
     if(v && v.readyState >= 2) Fire.drawVideo(v);
     if(v && Demo.kind === 'long'){   // ロング×動画：経過時間で表示し、時間になったら音を下げて終える
-      const t = (now - Demo.t0) / 1000, L = Demo.len;
+      const t = demoElapsed(now), L = Demo.len;   // バーは動画の位置、文字は動画の位置と残り時間
       if(L && t >= L){ stopDemo('ロングデモが終わりました', false, 6); return; }
-      $('#demoTime').textContent = fmt(t * 1000) + ' / ' + (L ? fmt(L * 1000) : '制限なし');
-      $('#demoProg').style.width = (L ? t / L * 100 : 0) + '%';
-    }else if(v){ $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000); $('#demoProg').style.width = (v.duration ? v.currentTime / v.duration * 100 : 0) + '%'; }
+      $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000) + (L ? '（残り' + fmt((L - t) * 1000) + '）' : '');
+      setDemoBar(v.duration ? v.currentTime / v.duration : 0);
+    }else if(v){ $('#demoTime').textContent = fmt(v.currentTime * 1000) + ' / ' + fmt((v.duration || 0) * 1000); setDemoBar(v.duration ? v.currentTime / v.duration : 0); }
   }
   Demo.raf = requestAnimationFrame(demoFrame);
 }
@@ -2534,7 +2571,8 @@ async function startDemo(file, kind){
   video.srcObject = stream; video.play().catch(() => {});
   $('#camHint').style.display = 'none';
   resetRef(); emaSize = 0; emaFlick = 0;
-  Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1;
+  Demo.on = true; Demo.t0 = performance.now(); Demo.phase = -1; Demo.paused = false;
+  $('#demoPause').textContent = '❚❚'; $('#demoPause').classList.remove('paused'); setDemoBar(0);
   document.body.classList.add('demo');
   ['short', 'long', 'practice'].forEach(k => document.body.classList.toggle('demo-' + k, k === kind));
   $('#demoTag').textContent = kind === 'short' ? 'DEMO' : kind === 'long' ? 'LONG' : 'PRACTICE';
@@ -2593,7 +2631,7 @@ async function resetToStart(fadeSec){
 }
 function stopDemo(msg, keep, fadeSec){
   if(!Demo.on) return;
-  Demo.on = false; cancelAnimationFrame(Demo.raf);
+  Demo.on = false; Demo.paused = false; cancelAnimationFrame(Demo.raf);
   const wasPractice = Demo.kind === 'practice';
   if(Demo.saved){ Object.assign(settings, Demo.saved); Demo.saved = null; window.__demoSaved = null; }
   if(wasPractice){ applyView(); onModeChange(); if(useLocal()) Local.unlock(); }   // 練習前の画面と音源に戻す
@@ -2844,7 +2882,7 @@ function tick(){
   let sizeN, flickN, raw;
   const useSim = settings.sim && !Demo.on;   // デモ中はテスト用シミュレーターを使わない
   if(Demo.on && Demo.scripted && document.hidden) demoUpdate(performance.now());   // 画面が隠れていても炎の流れは進める
-  if(Demo.on && !Demo.scripted && Demo.kind === 'long' && Demo.len && (performance.now() - Demo.t0) / 1000 >= Demo.len) stopDemo('ロングデモが終わりました', false, 6);
+  if(Demo.on && !Demo.scripted && Demo.kind === 'long' && Demo.len && demoElapsed(performance.now()) >= Demo.len) stopDemo('ロングデモが終わりました', false, 6);
   if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
     analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
   }else if(useSim){
