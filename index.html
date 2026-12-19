@@ -561,6 +561,7 @@ body.djmode .mixer .mlabel{display:none}
     <div class="field"><span>シミュレーター</span><select id="sim"><option value="0">OFF（カメラを使う）</option><option value="1">ON（スライダーで操作）</option></select></div>
     <div class="field"><span>大きさ</span><input type="range" id="simSize" min="0" max="1" step="0.01" value="0.3"></div>
     <div class="field"><span>ゆらぎ</span><input type="range" id="simFlick" min="0" max="1" step="0.01" value="0.3"></div>
+    <p class="note" style="text-align:right;opacity:.6">アプリの版：<span id="appVer"></span>（入れ替え後に、ここが新しい日付になっていれば最新です）</p>
   </div>
 </details>
 
@@ -1356,7 +1357,9 @@ $('#btnLibClear').addEventListener('click', async () => {
   if(!Lib.tracks.length) return;
   if(!confirmClear){ confirmClear = true; toast('もう一度押すと、取り込んだ曲をすべて消します'); setTimeout(() => confirmClear = false, 4000); return; }
   confirmClear = false;
-  Local.stop(); await DB.clear('meta'); await DB.clear('blobs'); await Lib.load(); toast('すべて消しました');
+  Local.stop(); const keepVid = await DB.get('blobs', '__demoVideo').catch(() => null);
+  await DB.clear('meta'); await DB.clear('blobs'); if(keepVid) await DB.put('blobs', keepVid).catch(() => {});   // デモ動画は残す
+  await Lib.load(); toast('すべて消しました');
 });
 let confirmClear = false;
 $('#libList').addEventListener('change', async e => {
@@ -1890,7 +1893,7 @@ function makeKnob(id){
 /* ========== DJ画面（単独で使うとき：2つのデッキとミキサー） ========== */
 function isDJ(){ return settings.view === 'dj' && useLocal(); }
 const DJ = {
-  len: settings.djLen || 8, xfPos: 0, mixing: false, loaded: [null, null], manual: [null, null], tab: 'auto', built: false,
+  len: settings.djLen || 8, xfPos: 0, mixing: false, prep: false, loaded: [null, null], manual: [null, null], tab: 'auto', built: false,
   build(){
     if(this.built) return; this.built = true;
     const deck = i => `<div class="deck" id="deck${i}">
@@ -2019,7 +2022,12 @@ const DJ = {
     if(!t){ t = Local.upNext || Lib.pick(playingMood || 'ember', Local.track && Local.track.id); if(!t){ toast('つなぐ曲がありません'); return; } }
     await this.mixTo(t);
   },
-  async mixTo(t){   // 空いているデッキに曲を入れて、テンポを合わせ、クロスフェーダーと低音の入れ替えでつなぐ
+  async mixTo(t){   // つなぎの準備〜終わりまでは、手で入れる曲を待たせる（読み込みがぶつからないように）
+    if(this.mixing || this.prep) return;
+    this.prep = true;
+    try{ return await this._mixTo(t); }finally{ this.prep = false; }
+  },
+  async _mixTo(t){   // 空いているデッキに曲を入れて、テンポを合わせ、クロスフェーダーと低音の入れ替えでつなぐ
     Local.init(); await Local.ctx.resume();
     if(this.mixing) return;
     const cur = Local.cur, idle = 1 - cur, dc = Local.decks[cur], di = Local.decks[idle];
@@ -2148,6 +2156,21 @@ function renderDJLib(){
           <span class="m">${fmt(t.duration || 0)}</span><button data-load="0">A</button><button data-load="1">B</button></div>`;
       }).join('') || '<p class="note">このムードの曲がありません。</p>');
 }
+/* 手で曲を入れる：断らずに、入れられるデッキに入れる */
+let djLoadQueue = null;
+async function userLoad(i, t){
+  if(DJ.mixing || DJ.prep){   // つないでいる途中なら、終わってから空いた方に入れる
+    const first = !djLoadQueue; djLoadQueue = t;
+    toast(`つなぎ終わったら「${t.title}」を入れます`);
+    if(!first) return;
+    while(DJ.mixing || DJ.prep) await sleep(200);
+    t = djLoadQueue; djLoadQueue = null; i = 1 - Local.cur;
+  }
+  const d = Local.decks[i];
+  let note = '';
+  if(d && d.isTrack && !d.a.paused && Local.cur === i){ note = `（${'AB'[i]}は再生中なので${'AB'[1 - i]}へ）`; i = 1 - i; }   // 再生中のデッキを押したら、もう一方へ
+  try{ if(await DJ.load(i, t, true)) toast(`「${t.title}」を${'AB'[i]}に読み込みました${note}`); }catch(err){ toast('読み込めません：' + err.message); }
+}
 /* 中身が変わったときだけ描き直す（押している最中にボタンが作り直されて、押せなくなるのを防ぐ） */
 function setHtml(el, html){ if(el.__html !== html){ el.__html = html; el.innerHTML = html; } }
 $('#djTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return; DJ.tab = b.dataset.tab; renderDJLib(); });
@@ -2159,7 +2182,7 @@ $('#djLibList').addEventListener('pointerdown', async e => {
   e.preventDefault();
   const t = Lib.tracks.find(x => x.id === b.closest('.djrow').dataset.id); if(!t) return;
   Local.unlock();
-  try{ if(await DJ.load(+b.dataset.load, t, true)) toast(`「${t.title}」を${'AB'[+b.dataset.load]}に読み込みました`); }catch(err){ toast('読み込めません：' + err.message); }
+  userLoad(+b.dataset.load, t);
 });
 /* 画面の切り替え（シンプル／DJ） */
 const srcbarHome = document.querySelector('.srcbar').nextElementSibling;
@@ -2676,10 +2699,19 @@ function closeDemoMenu(){ document.body.classList.remove('dm-open'); }
 document.querySelectorAll('.dmkinds button').forEach(b => b.addEventListener('click', () => { settings.demoKind = b.dataset.kind; saveSettings(); renderDemoMenu(); }));
 $('#dmTime').addEventListener('change', e => { settings.demoMin = +e.target.value; saveSettings(); renderDemoMenu(); });
 $('#dmGap').addEventListener('change', e => { settings.practiceGap = e.target.value; saveSettings(); });
-let demoPickFile = null;   // 選んだ焚き火動画（ページを開いている間だけ覚えておく）
+const APP_VER = '2026-12-19b';
+$('#appVer').textContent = APP_VER;
+let demoPickFile = null;   // 選んだ焚き火動画（アプリに保存して、開き直しても使えるようにする）
+async function saveDemoVideo(f){
+  try{ await DB.put('blobs', { id:'__demoVideo', blob:f, name:f.name }); }
+  catch(e){ toast('動画を保存できませんでした（容量不足の可能性）。今回だけ使えます'); }
+}
+DB.get('blobs', '__demoVideo').then(r => {   // 前に選んだ動画を読み込む
+  if(r && r.blob && !demoPickFile){ demoPickFile = new File([r.blob], r.name || '焚き火動画', { type: r.blob.type }); if(document.body.classList.contains('dm-open')) renderDemoMenu(); }
+}).catch(() => {});
 $('#dmFire').addEventListener('change', e => { settings.demoFire = e.target.value; saveSettings(); renderDemoMenu(); if(e.target.value === 'video' && !demoPickFile) $('#dmVidFile').click(); });
 $('#dmVidPick').onclick = () => $('#dmVidFile').click();
-$('#dmVidFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ demoPickFile = f; renderDemoMenu(); if(demoStartWaiting){ demoStartWaiting = false; $('#dmStart').click(); } } });
+$('#dmVidFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ demoPickFile = f; saveDemoVideo(f); renderDemoMenu(); if(demoStartWaiting){ demoStartWaiting = false; $('#dmStart').click(); } } });
 let demoStartWaiting = false;
 $('#dmStart').onclick = () => {
   const k = settings.demoKind || 'short', useVid = k !== 'practice' && settings.demoFire === 'video';
@@ -2689,7 +2721,7 @@ $('#dmStart').onclick = () => {
 $('#dmCancel').onclick = closeDemoMenu;
 $('#btnDemo').onclick = () => Demo.on ? stopDemo() : document.body.classList.contains('dm-open') ? closeDemoMenu() : openDemoMenu();
 $('#demoStop').onclick = () => stopDemo();
-$('#demoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) startDemo(f); });
+$('#demoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ demoPickFile = f; saveDemoVideo(f); settings.demoFire = 'video'; saveSettings(); startDemo(f, Demo.on ? Demo.kind : 'short'); } });
 $('#demoLoop').addEventListener('change', e => { if(Demo.vid) Demo.vid.loop = e.target.checked; });
 
 /* ========== カメラと炎の解析 ========== */
