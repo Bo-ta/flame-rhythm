@@ -1890,7 +1890,7 @@ function makeKnob(id){
 /* ========== DJ画面（単独で使うとき：2つのデッキとミキサー） ========== */
 function isDJ(){ return settings.view === 'dj' && useLocal(); }
 const DJ = {
-  len: settings.djLen || 8, xfPos: 0, mixing: false, loaded: [null, null], tab: 'auto', built: false,
+  len: settings.djLen || 8, xfPos: 0, mixing: false, loaded: [null, null], manual: [null, null], tab: 'auto', built: false,
   build(){
     if(this.built) return; this.built = true;
     const deck = i => `<div class="deck" id="deck${i}">
@@ -1968,7 +1968,7 @@ const DJ = {
     }
     Local.sync(); showNow(); renderNowGenre(); this.render();
   },
-  async load(i, t){
+  async load(i, t, manual){
     Local.init();
     const d = Local.decks[i];
     if(this.mixing){ toast('つないでいる途中は読み込めません'); return false; }
@@ -1976,7 +1976,7 @@ const DJ = {
     await Local.load(d, t);
     d.a.pause(); d.a.playbackRate = 1;
     const tr = $('#deck' + i + ' [data-act=tempo]'); tr.value = 0; $('#deck' + i + ' .dtv').textContent = '±0.0%';
-    this.loaded[i] = t;
+    this.loaded[i] = t; this.manual[i] = manual ? t.id : null;   // 手で入れた曲は、自動選曲で上書きしない
     ensureWave(t).then(() => this.render());
     this.render(); renderDJLib();
     return true;
@@ -2023,6 +2023,8 @@ const DJ = {
     Local.init(); await Local.ctx.resume();
     if(this.mixing) return;
     const cur = Local.cur, idle = 1 - cur, dc = Local.decks[cur], di = Local.decks[idle];
+    if(this.manual[idle] && this.loaded[idle] && this.loaded[idle].id === this.manual[idle]) t = this.loaded[idle];   // 手で入れた曲があれば、自動の曲よりそちらを優先
+    this.manual[idle] = null;
     const curPlaying = dc.isTrack && !dc.a.paused;
     if(!(this.loaded[idle] && this.loaded[idle].id === t.id)){ const ok = await this.load(idle, t); if(!ok) throw new Error('読み込めませんでした'); }
     di.a.currentTime = 0;
@@ -2066,6 +2068,7 @@ const DJ = {
     if(!isDJ() || !autoOn || this.mixing || !Local.track) return;
     const idle = 1 - Local.cur, d = Local.decks[idle];
     if(d && d.isTrack && !d.a.paused) return;
+    if(this.manual[idle]) return;   // 手で入れた曲はそのまま
     const want = switchPlanned() && nextPick && nextPick.track ? Lib.tracks.find(x => x.id === nextPick.track.id) : Local.upNext;
     if(want && (!this.loaded[idle] || this.loaded[idle].id !== want.id)) this.load(idle, want).catch(() => {});
   },
@@ -2081,6 +2084,7 @@ const DJ = {
       if(t && MOOD_IDS.includes(t.mood)){ m.textContent = MOODS[t.mood].name; m.style.color = MOODS[t.mood].color; m.style.borderColor = MOODS[t.mood].color; }
       else { m.textContent = t ? '未分類' : '—'; m.style.color = ''; m.style.borderColor = ''; }
       const playing = !!(d && d.isTrack && !d.a.paused);
+      if(playing) this.manual[i] = null;   // かけ始めたら「手で入れた印」は外す
       el.querySelector('.dplay').textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
       el.querySelector('.dplay').classList.toggle('on', playing);
       el.classList.toggle('live', Local.cur === i && playing);
@@ -2126,7 +2130,7 @@ function renderDJLib(){
   if(!isDJ()) return;
   const target = switchPlanned() ? pendingMood : (playingMood || (stableMood && stableMood !== 'none' ? stableMood : null));
   const tabs = [['auto', '炎のおすすめ' + (target ? '（' + MOODS[target].name + '）' : '')], ['all', 'すべて'], ...MOOD_IDS.map(id => [id, MOODS[id].name])];
-  $('#djTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${DJ.tab === k ? 'sel' : ''}">${n}</button>`).join('');
+  setHtml($('#djTabs'), tabs.map(([k, n]) => `<button data-tab="${k}" class="${DJ.tab === k ? 'sel' : ''}">${n}</button>`).join(''));
   const mood = DJ.tab === 'auto' ? target : DJ.tab === 'all' ? null : DJ.tab;
   const q = ($('#djSearch').value || '').trim().toLowerCase();
   let list = Lib.tracks.filter(t => !mood || t.mood === mood);
@@ -2135,22 +2139,27 @@ function renderDJLib(){
   if(refB) list.sort((a, b) => (beatOk(a.feat) ? bpmGap(refB, a.feat.bpm) : 99) - (beatOk(b.feat) ? bpmGap(refB, b.feat.bpm) : 99));
   else list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ja'));
   const recId = nextPick && nextPick.track ? nextPick.track.id : Local.upNext && Local.upNext.id;
-  $('#djLibList').innerHTML = !Lib.tracks.length ? '<p class="note">設定の「ダウンロード曲」から曲を取り込んでください。</p>'
+  setHtml($('#djLibList'), !Lib.tracks.length ? '<p class="note">設定の「ダウンロード曲」から曲を取り込んでください。</p>'
     : list.map(t => {
         const M = MOODS[t.mood], b = beatOk(t.feat) ? t.feat.bpm + 'BPM' : (t.feat ? '拍ゆるやか' : '');
         const gap = refB && beatOk(t.feat) ? ` · テンポ差 ${Math.round(bpmGap(refB, t.feat.bpm))}%` : '';
         return `<div class="djrow${t.id === recId ? ' rec' : ''}" data-id="${t.id}"><div><b>${t.id === recId ? '★ ' : ''}${escapeHtml(t.title)}</b><span class="m">${escapeHtml(t.artist)}${t.artist ? ' · ' : ''}${b}${gap}</span></div>
           <span class="chip" style="color:${M ? M.color : 'var(--mute)'};border-color:${M ? M.color : 'var(--line)'}">${M ? M.name : '未分類'}</span>
           <span class="m">${fmt(t.duration || 0)}</span><button data-load="0">A</button><button data-load="1">B</button></div>`;
-      }).join('') || '<p class="note">このムードの曲がありません。</p>';
+      }).join('') || '<p class="note">このムードの曲がありません。</p>');
 }
+/* 中身が変わったときだけ描き直す（押している最中にボタンが作り直されて、押せなくなるのを防ぐ） */
+function setHtml(el, html){ if(el.__html !== html){ el.__html = html; el.innerHTML = html; } }
 $('#djTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(!b) return; DJ.tab = b.dataset.tab; renderDJLib(); });
 $('#djSearch').addEventListener('input', () => renderDJLib());
-$('#djLibList').addEventListener('click', async e => {
+// A/Bは押した瞬間に読み込む（DJコントローラーのLOADボタンと同じ。一覧が描き直されても確実に効く）
+$('#djLibList').addEventListener('pointerdown', async e => {
+  if(e.button !== 0) return;
   const b = e.target.closest('[data-load]'); if(!b) return;
+  e.preventDefault();
   const t = Lib.tracks.find(x => x.id === b.closest('.djrow').dataset.id); if(!t) return;
   Local.unlock();
-  try{ if(await DJ.load(+b.dataset.load, t)) toast(`「${t.title}」を${'AB'[+b.dataset.load]}に読み込みました`); }catch(err){ toast('読み込めません：' + err.message); }
+  try{ if(await DJ.load(+b.dataset.load, t, true)) toast(`「${t.title}」を${'AB'[+b.dataset.load]}に読み込みました`); }catch(err){ toast('読み込めません：' + err.message); }
 });
 /* 画面の切り替え（シンプル／DJ） */
 const srcbarHome = document.querySelector('.srcbar').nextElementSibling;
@@ -2611,7 +2620,7 @@ async function resetToStart(fadeSec){
   }
   Local.playing = false; Local.track = null; Local.upNext = null; Local.cur = 0; Local.xfading = false; Local.advancing = false;
   if(DJ.built){
-    DJ.mixing = false; DJ.loaded = [null, null]; DJ.setXf(0);
+    DJ.mixing = false; DJ.loaded = [null, null]; DJ.manual = [null, null]; DJ.setXf(0);
     for(let i = 0; i < 2; i++){
       DJ.setTempo(i, 0);
       ['hi', 'mid', 'low', 'flt'].forEach(k => { const r = $(`#dj${i}${k}`); if(r && +r.value !== 0){ r.value = 0; r.dispatchEvent(new Event('input')); } });
