@@ -149,6 +149,18 @@ body.djmode.dm-open main > section.card:first-of-type .demomenu{grid-column:2;ma
 .dmopts select{width:auto;padding:5px 8px;font-size:12px}
 .dmnote{margin:8px 0 0;font-size:11px;line-height:1.55}
 .dmvid{display:flex;align-items:center;gap:8px}
+h1 .ver{display:inline-block;margin-left:8px;padding:1px 6px;font-size:10px;font-weight:700;letter-spacing:.06em;vertical-align:middle;color:#fdba74;border:1px solid rgba(253,186,116,.45);border-radius:4px}
+.lmeter{position:relative;height:8px;margin-top:6px;background:#050403;border-radius:4px;overflow:hidden}
+.lmeter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#16a34a,#eab308,#ef4444);transition:width .08s}
+.lmeter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 4px #fff}
+.logPop{position:absolute;left:50%;top:42%;z-index:3;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;font-weight:900;color:#fff7ed;letter-spacing:.08em;
+  text-shadow:0 0 10px rgba(249,115,22,.9),0 0 24px rgba(249,115,22,.6),0 2px 4px rgba(0,0,0,.8)}
+.logPop b{display:block;font-size:clamp(22px,3.4vw,40px)}
+.logPop small{display:block;font-size:12px;letter-spacing:.2em;color:#fed7aa;margin-top:2px}
+.logPop.show{animation:logPop 2.6s ease-out forwards}
+@keyframes logPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+#cam.logflash::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 60px rgba(249,115,22,.75);animation:logFlash 1.2s ease-out forwards}
+@keyframes logFlash{from{opacity:1}to{opacity:0}}
 .dmvid button{padding:5px 12px 5px 22px;font-size:12px}
 #dmVidName{font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dmbtns{display:flex;gap:8px;margin-top:8px}
@@ -375,7 +387,7 @@ body.djmode .mixer .mlabel{display:none}
 </head>
 <body>
 <header>
-  <div class="brand"><img src="data:image/png;base64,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" alt="TAKIBIBA Radio ロゴ"><h1>TAKIBIBA Radio<small>炎のゆらぎに、ちょうどいい一曲を。</small></h1></div>
+  <div class="brand"><img src="data:image/png;base64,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" alt="TAKIBIBA Radio ロゴ"><h1>TAKIBIBA Radio<span class="ver" id="hdrVer"></span><small>炎のゆらぎに、ちょうどいい一曲を。</small></h1></div>
   <div class="hright"><span id="batt" class="batt" title="この端末のバッテリー"></span><span id="spPill" class="pill">Spotify 未接続</span></div>
 </header>
 <div class="srcbar">
@@ -388,6 +400,7 @@ body.djmode .mixer .mlabel{display:none}
 <main>
   <section class="card">
     <div class="cam" id="cam">
+      <div class="logPop" id="logPop"><b>薪 +1</b><small id="logCount">今夜 1本目</small></div>
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
       <div class="demoTag camHud" aria-hidden="true">
@@ -406,6 +419,7 @@ body.djmode .mixer .mlabel{display:none}
       <button id="btnOff" class="offbtn">鎮火</button>
       <button id="btnNext" class="playctl">次の曲</button>
       <button id="btnRoiReset">範囲リセット</button>
+      <button id="btnLog" title="薪をくべた効果音を手動で鳴らします（キーボードの W でも鳴ります）">薪くべ</button>
       <button id="btnReset" class="offbtn" title="音楽・カメラ・デモを止めて、開いたときの画面に戻します（解析範囲と設定はそのまま）">リセット</button>
       <button id="btnBig">大きく表示</button>
       <button id="btnPip">小窓</button>
@@ -557,11 +571,25 @@ body.djmode .mixer .mlabel{display:none}
     <div class="row"><button id="btnRefReset">大きさの基準をリセット</button></div>
     <p class="note">炎の大きさは「これまでで一番大きかった時」を基準に0〜100%で表します（基準は5分ほどで半分まで下がっていきます）。周りの照明やランタンまで炎と判定されるときは「明るさ」を上げるか、ドラッグで範囲を絞ってください。</p>
 
+    <h3>薪くべ効果音</h3>
+    <div class="field"><span>薪くべを感知</span><select id="logOn"><option value="1">ON（効果音を鳴らす）</option><option value="0">OFF</option></select></div>
+    <div class="field"><span>効果音</span><div style="display:flex;gap:8px"><select id="logSound">
+      <optgroup label="焚き火っぽい音"><option value="thump">ゴトッ（薪を置く）</option><option value="crackle">パチパチッ（はぜる）</option><option value="whoosh">ゴォッ（炎が上がる）</option><option value="rand-fire">ランダム（焚き火系）</option></optgroup>
+      <optgroup label="DJっぽい音"><option value="riser">ライザー（シュワーッ）</option><option value="scratch">スクラッチ</option><option value="gong">ゴング</option><option value="rand-dj">ランダム（DJ系）</option></optgroup>
+      <optgroup label="自分の音"><option value="own">自分で録った音</option></optgroup>
+    </select><button id="logTest" style="flex:none">試聴</button></div></div>
+    <div class="field" id="logOwnRow"><span>自分の音</span><div style="display:flex;gap:8px;align-items:center"><button id="logOwnPick" style="flex:none">音を選ぶ</button><span id="logOwnName" class="note" style="margin:0">未選択</span><input type="file" id="logOwnFile" accept="audio/*" hidden></div></div>
+    <div class="field"><span>音量</span><input type="range" id="logVol" min="0" max="1" step="0.05"></div>
+    <div class="field"><span>感度</span><div><input type="range" id="logSens" min="1" max="10" step="1"><div class="lmeter"><i id="logMov"></i><b id="logThr"></b></div>
+      <div class="note">バーは今の「動き」の大きさ、白い線が反応するライン。薪や手が入ったときだけ線を越えるように調整します（感度を上げると線が下がります）。</div></div></div>
+    <div class="field"><span>次に鳴るまで</span><select id="logWait"><option value="10">10秒あける</option><option value="20">20秒あける</option><option value="30">30秒あける</option><option value="60">60秒あける</option></select></div>
+    <p class="note">解析範囲（点線の枠）の中に、炎以外の暗いもの（薪・手・火ばさみ）が動いて入り、炎が一瞬隠れたときに「薪をくべた」と判断します。夜・カメラ固定がいちばん正確です。取りこぼしたときは「薪くべ」ボタンかキーボードの「W」で鳴らせます。</p>
+
     <h3>テスト用シミュレーター</h3>
     <div class="field"><span>シミュレーター</span><select id="sim"><option value="0">OFF（カメラを使う）</option><option value="1">ON（スライダーで操作）</option></select></div>
     <div class="field"><span>大きさ</span><input type="range" id="simSize" min="0" max="1" step="0.01" value="0.3"></div>
     <div class="field"><span>ゆらぎ</span><input type="range" id="simFlick" min="0" max="1" step="0.01" value="0.3"></div>
-    <p class="note" style="text-align:right;opacity:.6">アプリの版：<span id="appVer"></span>（入れ替え後に、ここが新しい日付になっていれば最新です）</p>
+    <p class="note" style="text-align:right;opacity:.6">アプリの版：<span id="appVer"></span>（入れ替え後に、ここと見出し横の番号が新しくなっていれば最新です）</p>
   </div>
 </details>
 
@@ -601,7 +629,7 @@ const MOODS = {
 const MOOD_IDS = ['ember', 'crackle', 'steady', 'roar'];
 
 /* ========== 設定 ========== */
-const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8, demoKind:'short', demoMin:60, practiceGap:'mid', demoFire:'draw' }, LS.get('settings', {}));
+const settings = Object.assign({ sens:180, flickMax:0.8, hold:20, minPlay:90, switchMode:'end', showMask:true, sim:false, fade:true, exclude:null, pauseMode:'silent', silence:'', source:'spotify', net:'on', view:'simple', prevSource:null, djLen:8, demoKind:'short', demoMin:60, practiceGap:'mid', demoFire:'draw', logOn:1, logSound:'thump', logVol:0.8, logSens:5, logWait:20 }, LS.get('settings', {}));
 const sources = Object.assign({}, Object.fromEntries(MOOD_IDS.map(id => [id, MOODS[id].def])), LS.get('sources', {}));
 if(sources.ember === 'ambient campfire') sources.ember = MOODS.ember.def;   // 旧初期値（焚き火の音が出やすい）を置き換え
 const DEFAULT_EXCLUDE = '焚き火,焚火,たき火,キャンプファイヤー,campfire,bonfire,fireplace,fire sound,fire sounds,crackling,crackle sounds,asmr,環境音,自然音,nature sounds,white noise,ホワイトノイズ,sleep sounds,rain sounds,雨音,波の音,ambience,soundscape';
@@ -1357,8 +1385,8 @@ $('#btnLibClear').addEventListener('click', async () => {
   if(!Lib.tracks.length) return;
   if(!confirmClear){ confirmClear = true; toast('もう一度押すと、取り込んだ曲をすべて消します'); setTimeout(() => confirmClear = false, 4000); return; }
   confirmClear = false;
-  Local.stop(); const keepVid = await DB.get('blobs', '__demoVideo').catch(() => null);
-  await DB.clear('meta'); await DB.clear('blobs'); if(keepVid) await DB.put('blobs', keepVid).catch(() => {});   // デモ動画は残す
+  Local.stop(); const keepVid = await DB.get('blobs', '__demoVideo').catch(() => null), keepFx = await DB.get('blobs', '__logSound').catch(() => null);
+  await DB.clear('meta'); await DB.clear('blobs'); if(keepVid) await DB.put('blobs', keepVid).catch(() => {}); if(keepFx) await DB.put('blobs', keepFx).catch(() => {});   // デモ動画と効果音は残す
   await Lib.load(); toast('すべて消しました');
 });
 let confirmClear = false;
@@ -2466,6 +2494,11 @@ function demoUpdate(now){   // 炎の状態を進める（画面が隠れてい�
     else { stopDemo(Demo.kind === 'short' ? 'デモが終わりました' : (Demo.kind === 'long' ? 'ロングデモ' : 'プラクティス') + 'が終わりました（火が落ちました）', false, Demo.kind === 'long' ? 6 : 1.5); return; }
   }
   const tg = demoTarget(t);
+  if(tg.idx !== Demo.segIdx){   // 炎が大きくなる場面に入ったら、薪をくべる動きを見せる（バーで飛ばしたときは出さない）
+    const P = Demo.kind === 'short' ? DEMO_SCRIPT : Demo.plan, cur = P[tg.idx], prev = P[tg.idx - 1];
+    if(Demo.segIdx !== undefined && tg.idx === Demo.segIdx + 1 && prev && t - cur.t < 2 && (cur.size - prev.size > 0.3 || (prev.mood === 'ember' && cur.mood === 'crackle'))) Fire.addLog();
+    Demo.segIdx = tg.idx;
+  }
   Demo.size = clamp01(tg.size + Math.sin(t * 1.7) * 0.03 + Math.sin(t * 0.53) * 0.02);
   Demo.flick = clamp01(tg.flick + Math.sin(t * 2.3) * 0.04);
   if(Demo.kind === 'short' && tg.idx !== Demo.phase){ Demo.phase = tg.idx; $('#demoCap').textContent = $('#demoCap2').textContent = DEMO_SCRIPT[tg.idx].cap; }
@@ -2475,7 +2508,8 @@ function demoUpdate(now){   // 炎の状態を進める（画面が隠れてい�
 function setDemoBar(f){ const w = Math.min(100, Math.max(0, f * 100)) + '%'; $('#demoProg').style.width = w; $('#demoThumb').style.left = w; }
 /* 焚き火の映像（粒子で描く炎） */
 const Fire = {
-  cv: null, ctx: null, parts: [], sparks: [], size: 0.3, flick: 0.3, t: 0,
+  cv: null, ctx: null, parts: [], sparks: [], size: 0.3, flick: 0.3, t: 0, adding: null,
+  addLog(){ this.adding = { f: 0, side: Math.random() < 0.5 ? -1 : 1 }; },   // デモ：薪をくべる動き
   init(){
     if(this.cv) return;
     this.cv = document.createElement('canvas'); this.cv.width = 640; this.cv.height = 480;
@@ -2532,6 +2566,22 @@ const Fire = {
       c.fillStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${1 - sp.life / sp.max})`;
       c.fillRect(sp.x, sp.y, 2.2, 2.2);
     }
+    // デモ：くべた薪が画面の外から入ってきて、炎の上に乗る（カメラ判定の「薪くべ」もこれで動く）
+    if(this.adding){
+      const A = this.adding; A.f++;
+      const k = Math.min(1, A.f / 45), e = 1 - Math.pow(1 - k, 3);
+      const x0 = W / 2 + A.side * (W / 2 + 160), y0 = -60, x1 = W / 2 + A.side * 20, y1 = base - 18;
+      const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e, ang = A.side * (0.55 - 0.45 * e);
+      const alpha = A.f < 80 ? 1 : Math.max(0, 1 - (A.f - 80) / 40);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = alpha;
+      c.save(); c.translate(x, y); c.rotate(ang);
+      const lg = c.createLinearGradient(0, -18, 0, 18); lg.addColorStop(0, '#6b4429'); lg.addColorStop(0.5, '#4a2e1c'); lg.addColorStop(1, '#8a4a22');
+      c.fillStyle = lg; c.beginPath(); c.roundRect(-140, -18, 280, 36, 18); c.fill();
+      c.fillStyle = '#a0704a'; c.beginPath(); c.ellipse(A.side * -140, 0, 8, 17, 0, 0, Math.PI * 2); c.fill();   // 木口
+      c.restore(); c.globalAlpha = 1;
+      if(A.f === 46) for(let i = 0; i < 26; i++) this.sparks.push({ x: x1 + (Math.random() - 0.5) * 200, y: y1, vx: (Math.random() - 0.5) * 6, vy: -(3 + Math.random() * 7), life: 0, max: 30 + Math.random() * 50 });
+      if(A.f > 120) this.adding = null;
+    }
     // 薪と熾火
     c.globalCompositeOperation = 'source-over';
     const log = (x, y, w, h, ang) => { c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = '#1e120c'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill(); c.restore(); };
@@ -2579,7 +2629,7 @@ async function startDemo(file, kind){
   await resetToStart(0);   // 前の曲やムードの状態を消してから始める（2回目でも最初のムードから曲が流れるように）
   Fire.init(); Fire.parts = []; Fire.sparks = [];
   Demo.saved = { hold: settings.hold, minPlay: settings.minPlay, switchMode: settings.switchMode, showMask: settings.showMask };
-  Demo.kind = kind; Demo.plan = []; Demo.elapsed = 0;
+  Demo.kind = kind; Demo.plan = []; Demo.elapsed = 0; Demo.segIdx = undefined; LogFx.reset();
   Demo.len = kind === 'short' ? DEMO_LEN : (+settings.demoMin || 0) * 60;
   if(kind === 'short'){ settings.hold = 4; settings.minPlay = 15; settings.switchMode = 'now'; }   // 見せるために、切り替えを早めにする（終了時に元に戻す）
   else if(kind === 'long'){ settings.hold = 20; settings.minPlay = 120; settings.switchMode = 'end'; }   // 曲をちゃんと聴かせる：曲の終わりで切り替える
@@ -2652,7 +2702,7 @@ async function resetToStart(fadeSec){
     const ds = $('#djState'); if(ds) ds.textContent = '';
   }
   Guide.cur = null; playingMood = null; playerState = null; userPaused = false; switching = false; lastSwitchAt = 0;
-  stableMood = null; candidate = 'none'; candSince = Date.now(); trail.length = 0;
+  stableMood = null; candidate = 'none'; candSince = Date.now(); trail.length = 0; LogFx.reset();
   $('#moodName').textContent = '待機中'; $('#moodEn').textContent = 'WAITING'; $('#moodCand').textContent = ''; $('#moodDot').style.color = 'var(--none)';
   $('#btnPause').textContent = '一時停止'; showWake(false);
   $('#npTitle').textContent = '再生していません'; $('#npArtist').textContent = ''; $('#npImg').src = '';
@@ -2699,8 +2749,8 @@ function closeDemoMenu(){ document.body.classList.remove('dm-open'); }
 document.querySelectorAll('.dmkinds button').forEach(b => b.addEventListener('click', () => { settings.demoKind = b.dataset.kind; saveSettings(); renderDemoMenu(); }));
 $('#dmTime').addEventListener('change', e => { settings.demoMin = +e.target.value; saveSettings(); renderDemoMenu(); });
 $('#dmGap').addEventListener('change', e => { settings.practiceGap = e.target.value; saveSettings(); });
-const APP_VER = '2026-12-19b';
-$('#appVer').textContent = APP_VER;
+const APP_VER = 'v2.0'; const APP_DATE = '2026-12-26';
+$('#appVer').textContent = `${APP_VER}（${APP_DATE}）`; $('#hdrVer').textContent = APP_VER;
 let demoPickFile = null;   // 選んだ焚き火動画（アプリに保存して、開き直しても使えるようにする）
 async function saveDemoVideo(f){
   try{ await DB.put('blobs', { id:'__demoVideo', blob:f, name:f.name }); }
@@ -2719,6 +2769,35 @@ $('#dmStart').onclick = () => {
   startDemo(useVid ? demoPickFile : null, k);
 };
 $('#dmCancel').onclick = closeDemoMenu;
+
+/* 薪くべ効果音の設定 */
+function renderLogUI(){
+  $('#logOn').value = String(settings.logOn ? 1 : 0); $('#logSound').value = settings.logSound; $('#logVol').value = settings.logVol;
+  $('#logSens').value = settings.logSens; $('#logWait').value = String(settings.logWait);
+  $('#logOwnRow').style.display = settings.logSound === 'own' ? '' : 'none';
+}
+renderLogUI();
+$('#logOn').addEventListener('change', e => { settings.logOn = +e.target.value; saveSettings(); });
+$('#logSound').addEventListener('change', e => { settings.logSound = e.target.value; saveSettings(); renderLogUI(); if(e.target.value === 'own' && !LogFx.own) $('#logOwnFile').click(); else LogFx.play(e.target.value); });
+$('#logVol').addEventListener('input', e => { settings.logVol = +e.target.value; saveSettings(); });
+$('#logSens').addEventListener('input', e => { settings.logSens = +e.target.value; saveSettings(); });
+$('#logWait').addEventListener('change', e => { settings.logWait = +e.target.value; saveSettings(); });
+$('#logTest').onclick = () => LogFx.play(settings.logSound);
+$('#logOwnPick').onclick = () => $('#logOwnFile').click();
+$('#logOwnFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  if(await LogFx.loadOwn(f, f.name)){ DB.put('blobs', { id:'__logSound', blob:f, name:f.name }).catch(() => {}); LogFx.play('own'); }
+});
+DB.get('blobs', '__logSound').then(r => { if(r && r.blob){ $('#logOwnName').textContent = r.name; LogFx.pendingOwn = r; } }).catch(() => {});
+$('#btnLog').onclick = () => LogFx.trigger(true);
+document.addEventListener('keydown', e => {
+  if((e.key === 'w' || e.key === 'W') && !e.metaKey && !e.ctrlKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) LogFx.trigger(true);
+});
+// ブラウザは、画面を一度触るまで音を出せないので、最初の操作で音の準備をしておく
+document.addEventListener('pointerdown', () => {
+  LogFx.ac();
+  if(LogFx.pendingOwn && !LogFx.own){ const r = LogFx.pendingOwn; LogFx.pendingOwn = null; LogFx.loadOwn(r.blob, r.name); }
+}, { capture: true });
 $('#btnDemo').onclick = () => Demo.on ? stopDemo() : document.body.classList.contains('dm-open') ? closeDemoMenu() : openDemoMenu();
 $('#demoStop').onclick = () => stopDemo();
 $('#demoFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ demoPickFile = f; saveDemoVideo(f); settings.demoFire = 'video'; saveSettings(); startDemo(f, Demo.on ? Demo.kind : 'short'); } });
@@ -2731,7 +2810,7 @@ const work = document.createElement('canvas'); work.width = AW; work.height = AH
 const wctx = work.getContext('2d', { willReadFrequently:true });
 const maskCanvas = document.createElement('canvas'); maskCanvas.width = AW; maskCanvas.height = AH;
 const mctx = maskCanvas.getContext('2d'); const maskImg = mctx.createImageData(AW, AH);
-let mask = new Uint8Array(N), prevMask = new Uint8Array(N);
+let mask = new Uint8Array(N), prevMask = new Uint8Array(N), lumA = new Uint8Array(N), prevLum = new Uint8Array(N);
 let roi = LS.get('roi', { x:0, y:0, w:1, h:1 });
 let stream = null, wakeLock = null;
 const hist = [];        // {area, ratio}
@@ -2828,13 +2907,32 @@ $('#btnRoiReset').onclick = () => { roi = { x:0, y:0, w:1, h:1 }; LS.set('roi', 
 function resetRef(){ sizeRef = 0.02; hist.length = 0; }
 $('#btnRefReset').onclick = () => { resetRef(); toast('基準をリセットしました'); };
 
+/* 炎のまわり（ゆらぎで明るさが変わる所）を除いて、明るさが大きく変わった画素が
+   8×8のマスの3割以上を占めたら「何かが動いた」マスとして数える。火の粉のような点の動きは数えない */
+const nearFire = new Uint8Array(N), CW = 8, CX = AW / CW, CY = AH / CW;
+const cellCnt = new Uint16Array(CX * CY);
+function moveScore(m1, m0, L1, L0){
+  nearFire.fill(0);
+  const R = 3;
+  for(let y = 0; y < AH; y++) for(let x = 0; x < AW; x++){
+    const i = y * AW + x; if(!(m1[i] | m0[i])) continue;
+    for(let yy = Math.max(0, y - R); yy <= Math.min(AH - 1, y + R); yy++){ const o = yy * AW; for(let xx = Math.max(0, x - R); xx <= Math.min(AW - 1, x + R); xx++) nearFire[o + xx] = 1; }
+  }
+  cellCnt.fill(0);
+  for(let y = 0; y < AH; y++) for(let x = 0; x < AW; x++){
+    const i = y * AW + x;
+    if(!nearFire[i] && Math.abs(L1[i] - L0[i]) > 28) cellCnt[((y / CW) | 0) * CX + ((x / CW) | 0)]++;
+  }
+  let act = 0; for(let k = 0; k < cellCnt.length; k++) if(cellCnt[k] >= CW * CW * 0.3) act++;
+  return act / cellCnt.length;
+}
 function analyzeFrame(){
   const vw = video.videoWidth, vh = video.videoHeight;
   if(!vw) return null;
   wctx.drawImage(video, roi.x * vw, roi.y * vh, roi.w * vw, roi.h * vh, 0, 0, AW, AH);
   const d = wctx.getImageData(0, 0, AW, AH).data;
   const T = settings.sens, core = Math.max(T + 40, 235);
-  let fire = 0, changed = 0;
+  let fire = 0, changed = 0, mov = 0;
   for(let i = 0, p = 0; i < N; i++, p += 4){
     const r = d[p], g = d[p + 1], b = d[p + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -2842,10 +2940,13 @@ function analyzeFrame(){
     const m = ((r > T && r >= g && r - b > 50) || (lum > core && r >= b)) ? 1 : 0;
     mask[i] = m; fire += m;
     if(m !== prevMask[i]) changed++;
+    lumA[i] = lum | 0;
   }
+  mov = moveScore(mask, prevMask, lumA, prevLum);   // 薪くべの手がかり（炎のゆらぎとは別の、まとまった動き）
   const t = prevMask; prevMask = mask; mask = t;
+  const tl = prevLum; prevLum = lumA; lumA = tl;
   const area = fire / N;
-  return { area, ratio: changed / Math.max(fire, N * 0.004) };
+  return { area, ratio: changed / Math.max(fire, N * 0.004), mov };
 }
 
 function drawOverlay(){
@@ -2865,6 +2966,116 @@ function drawOverlay(){
   if(drag && drag.r){ octx.strokeStyle = '#fde047'; octx.strokeRect(drag.r.x * W, drag.r.y * H, drag.r.w * W, drag.r.h * H); }
   octx.setLineDash([]);
 }
+
+/* ========== 薪くべの感知と効果音 ========== */
+const LogFx = {
+  ctx: null, ring: [], areaEma: 0, last: -1e9, count: 0, own: null, ownName: '', warm: 0,
+  thr(){ return Math.max(0.015, 0.08 - settings.logSens * 0.007); },   // 感度1→0.073 … 感度5→0.045 … 感度10→0.015（動いたマスの割合）
+  feed(r){
+    const now = performance.now();
+    this.ring.push({ t: now, mov: r.mov, area: r.area }); while(this.ring.length && now - this.ring[0].t > 3000) this.ring.shift();
+    const thr = this.thr();
+    $('#logMov').style.width = Math.min(100, r.mov / 0.12 * 100) + '%'; $('#logThr').style.left = Math.min(100, thr / 0.12 * 100) + '%';
+    if(this.warm < 24){ this.warm++; this.areaEma = r.area; return; }   // 始めの2秒は様子見
+    const recent = this.ring.filter(x => now - x.t < 1000);
+    const hits = recent.filter(x => x.mov > thr).length, peak = Math.max(...recent.map(x => x.mov));
+    const minArea = Math.min(...this.ring.map(x => x.area));
+    const dip = this.areaEma > 0.0015 ? 1 - minArea / this.areaEma : 0;   // 炎が一瞬隠れた割合
+    const fired = settings.logOn && this.areaEma > 0.0015 && now - this.last > settings.logWait * 1000
+      && (hits >= 2 || peak > thr * 1.8 || (hits >= 1 && dip > 0.2));   // まとまった動きが続いた／大きく動いた／動いて炎が隠れた
+    if(fired) this.trigger(false);
+    else if(hits === 0) this.areaEma += (r.area - this.areaEma) * 0.03;   // 動きがない間だけ、炎のふだんの大きさを覚える
+  },
+  trigger(manual){
+    this.last = performance.now(); this.count++;
+    this.play(settings.logSound);
+    $('#logCount').textContent = `今夜 ${this.count}本目`;
+    const pop = $('#logPop'); pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+    const cam = $('#cam'); cam.classList.remove('logflash'); void cam.offsetWidth; cam.classList.add('logflash');
+    if(!manual) status(`薪をくべたのを感知しました（今夜 ${this.count}本目）`);
+  },
+  reset(){ this.count = 0; this.ring = []; this.warm = 0; },
+  ac(){
+    if(!this.ctx){ this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if(this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  noise(sec){
+    const C = this.ac(), b = C.createBuffer(1, Math.ceil(C.sampleRate * sec), C.sampleRate), d = b.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = C.createBufferSource(); s.buffer = b; return s;
+  },
+  env(g, t, a, peak, dec){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); },
+  out(){ const C = this.ac(), g = C.createGain(); g.gain.value = settings.logVol; g.connect(C.destination); return g; },
+  play(kind){
+    if(kind === 'rand-fire') kind = ['thump', 'crackle', 'whoosh'][Math.floor(Math.random() * 3)];
+    if(kind === 'rand-dj') kind = ['riser', 'scratch', 'gong'][Math.floor(Math.random() * 3)];
+    const C = this.ac(), o = this.out(), t = C.currentTime + 0.02;
+    const S = {
+      thump: () => {   // ゴトッ：低い衝撃音を2回＋木のコツッという音
+        [[0, 1], [0.13, 0.55]].forEach(([dt, v]) => {
+          const os = C.createOscillator(), g = C.createGain(); os.type = 'sine';
+          os.frequency.setValueAtTime(120, t + dt); os.frequency.exponentialRampToValueAtTime(48, t + dt + 0.22);
+          this.env(g, t + dt, 0.005, 0.9 * v, 0.3); os.connect(g).connect(o); os.start(t + dt); os.stop(t + dt + 0.4);
+          const n = this.noise(0.12), bp = C.createBiquadFilter(), g2 = C.createGain(); bp.type = 'bandpass'; bp.frequency.value = 900 + Math.random() * 500; bp.Q.value = 3;
+          this.env(g2, t + dt, 0.002, 0.6 * v, 0.08); n.connect(bp).connect(g2).connect(o); n.start(t + dt);
+        });
+        setTimeout(() => this.crackles(o, 5, 0.9, 0.35), 350);
+      },
+      crackle: () => this.crackles(o, 18, 1.6, 0.8),
+      whoosh: () => {   // ゴォッ：こもった音が開いていき、炎が立ち上がる感じ
+        const n = this.noise(3.2), lp = C.createBiquadFilter(), g = C.createGain(); lp.type = 'lowpass'; lp.Q.value = 2;
+        lp.frequency.setValueAtTime(180, t); lp.frequency.exponentialRampToValueAtTime(1400, t + 1.1); lp.frequency.exponentialRampToValueAtTime(400, t + 3);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 1); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.1);
+        n.connect(lp).connect(g).connect(o); n.start(t);
+        setTimeout(() => this.crackles(o, 8, 1.4, 0.5), 700);
+      },
+      riser: () => {   // ライザー：シュワーッと上がって、最後に低い「ドン」
+        const n = this.noise(2.4), bp = C.createBiquadFilter(), g = C.createGain(); bp.type = 'bandpass'; bp.Q.value = 4;
+        bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7000, t + 2);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 1.95); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.15);
+        n.connect(bp).connect(g).connect(o); n.start(t);
+        const os = C.createOscillator(), g2 = C.createGain(); os.type = 'sine';
+        os.frequency.setValueAtTime(90, t + 2); os.frequency.exponentialRampToValueAtTime(40, t + 2.8);
+        this.env(g2, t + 2, 0.01, 1, 1); os.connect(g2).connect(o); os.start(t + 2); os.stop(t + 3.2);
+      },
+      scratch: () => {   // スクラッチ：レコードを前後にこする「キュキュッ」
+        const os = C.createOscillator(), n = this.noise(0.8), bp = C.createBiquadFilter(), g = C.createGain(), mix = C.createGain();
+        os.type = 'sawtooth'; bp.type = 'bandpass'; bp.Q.value = 3; mix.gain.value = 2.2;
+        const pts = [0, 0.09, 0.16, 0.27, 0.33, 0.48], fr = [220, 900, 260, 1100, 300, 140];
+        pts.forEach((p, i) => { os.frequency.linearRampToValueAtTime(fr[i], t + p); bp.frequency.linearRampToValueAtTime(fr[i] * 2.2, t + p); });
+        g.gain.setValueAtTime(0.0001, t);
+        [[0, 0.6], [0.08, 0.05], [0.12, 0.7], [0.25, 0.05], [0.3, 0.6], [0.5, 0.0001]].forEach(([p, v]) => g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0001), t + p + 0.02));
+        os.connect(mix); n.connect(mix); mix.connect(bp).connect(g).connect(o); os.start(t); n.start(t); os.stop(t + 0.6);
+      },
+      gong: () => {   // ゴング：金属っぽい倍音がゆっくり消えていく
+        [[1, 0.32], [2.76, 0.2], [5.4, 0.12], [8.93, 0.07], [1.01, 0.2]].forEach(([k, v]) => {
+          const os = C.createOscillator(), g = C.createGain(); os.type = 'sine'; os.frequency.value = 98 * k;
+          this.env(g, t, 0.01, v, 4.5 / Math.sqrt(k)); os.connect(g).connect(o); os.start(t); os.stop(t + 5);
+        });
+      },
+      own: () => {
+        if(!this.own){ toast('「自分の音」がまだ選ばれていません（設定の薪くべ効果音から選べます）'); return; }
+        const s = C.createBufferSource(); s.buffer = this.own; s.connect(o); s.start(t);
+      }
+    };
+    (S[kind] || S.thump)();
+  },
+  crackles(o, n, dur, vol){   // パチパチ：短い破裂音をばらばらに
+    const C = this.ac(), t0 = C.currentTime + 0.02;
+    for(let i = 0; i < n; i++){
+      const t = t0 + Math.random() * dur, big = Math.random() < 0.25;
+      const s = this.noise(0.05), f = C.createBiquadFilter(), g = C.createGain();
+      f.type = big ? 'bandpass' : 'highpass'; f.frequency.value = big ? 700 + Math.random() * 600 : 2500 + Math.random() * 3000;
+      this.env(g, t, 0.001, vol * (big ? 1 : 0.35 + Math.random() * 0.5), big ? 0.06 : 0.015);
+      s.connect(f).connect(g).connect(o); s.start(t);
+    }
+  },
+  async loadOwn(blob, name){
+    try{ this.own = await this.ac().decodeAudioData(await blob.arrayBuffer()); this.ownName = name || '自分の音'; $('#logOwnName').textContent = this.ownName; return true; }
+    catch(e){ toast('この音のファイルは読み込めませんでした'); return false; }
+  }
+};
 
 /* ========== ムード判定（ヒステリシス付き） ========== */
 const side = { big:false, active:false }, HYS = 0.08;
@@ -2925,11 +3136,12 @@ function tick(){
   if(Demo.on && Demo.scripted && document.hidden) demoUpdate(performance.now());   // 画面が隠れていても炎の流れは進める
   if(Demo.on && !Demo.scripted && Demo.kind === 'long' && Demo.len && demoElapsed(performance.now()) >= Demo.len) stopDemo('ロングデモが終わりました', false, 6);
   if(Demo.on && Demo.scripted && stream){   // デモ：台本どおりの炎の状態を使う（映像は判定の色の表示用に解析だけする）
-    analyzeFrame(); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
+    const rd = analyzeFrame(); if(rd) LogFx.feed(rd); sizeN = Demo.size; flickN = Demo.flick; raw = 0.1; drawOverlay();
   }else if(useSim){
     sizeN = +$('#simSize').value; flickN = +$('#simFlick').value; raw = sizeN > 0.02 ? 0.1 : 0;
   }else if(stream){
     const r = analyzeFrame(); if(!r) return;
+    LogFx.feed(r);
     hist.push(r); if(hist.length > WIN) hist.shift();
     const size = hist.reduce((s, h) => s + h.area, 0) / hist.length;
     const flick = hist.reduce((s, h) => s + h.ratio, 0) / hist.length;
